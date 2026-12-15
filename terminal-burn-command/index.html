@@ -1317,7 +1317,7 @@ function fireRound(s,t,dir,spread,flak,fuse){
   if(s===me) t.netFire=simT;
   const d=tv.copy(dir); tv2.set(rnd(-1,1),rnd(-1,1),rnd(-1,1)); tv2.addScaledVector(d,-tv2.dot(d)).normalize(); d.addScaledVector(tv2,spread*(Math.random()+Math.random()-1)*1.6).normalize();
   const p=t.wp.clone().addScaledVector(t.nw,(flak?2:1.4)*s.S).addScaledVector(d,(flak?7:5)*s.S);
-  bullets.push({fresh:true,p,prev:p.clone(),v:d.clone().multiplyScalar(t.bs).add(muzzleVel(s,t)),life:(t.target&&t.target.group&&!flak)?Math.min(90,t.wp.distanceTo(t.target.group.position)/(t.bs*0.6)+3):t.range/t.bs+0.1,flak,fuse:flak?fuse:0,side:s===me?'me':'en'}); fired++;
+  bullets.push({fresh:true,p,prev:p.clone(),dir:d.clone(),v:d.clone().multiplyScalar(t.bs).add(muzzleVel(s,t)),life:(t.target&&t.target.group&&!flak)?Math.min(90,t.wp.distanceTo(t.target.group.position)/(t.bs*0.6)+3):t.range/t.bs+0.1,flak,fuse:flak?fuse:0,side:s===me?'me':'en'}); fired++;
   if(camDist(p)<4000) fx.spawn(p.x,p.y,p.z,0,0,0,0.06,flak?6:3,flak?8:4,[1,0.85,0.5,1],[1,0.5,0.2,0],0);
 }
 function updateBullets(dt){
@@ -1510,7 +1510,7 @@ function updateCamera(dt){
 function setParticleScale(){ const s=H/(2*Math.tan(camera.fov*Math.PI/360)); fx.mat.uniforms.scale.value=smoke.mat.uniforms.scale.value=s; }
 function drawTracers(cam=camera,focus=null){
   let n=0; const fk=Math.tan(cam.fov*Math.PI/360)/Math.tan(35*Math.PI/180);
-  for(const b of bullets){ if(n>=MAXB) break; const d=b.p.distanceTo(cam.position); if(focus?b.p.distanceTo(focus)>9000:d>9000) continue; const sp=b.sp||b.v.length(); tv.copy(b.v).divideScalar(sp);
+  for(const b of bullets){ if(n>=MAXB) break; const d=b.p.distanceTo(cam.position); if(focus?b.p.distanceTo(focus)>9000:d>9000) continue; const sp=b.sp||b.v.length(); if(b.dir) tv.copy(b.dir); else tv.copy(b.v).divideScalar(sp); // streak along the barrel the round left, not its velocity (which includes the firing ship's own motion)
     const len=Math.min(b.flak?12:(focus?160:70),(b.trav||0)+4), w=(focus?Math.max(1.6,d*0.0028*fk*8):Math.max(0.3,d*0.0028*fk))*(b.flak?1.7:1);
     trA[n*3]=b.p.x-tv.x*len; trA[n*3+1]=b.p.y-tv.y*len; trA[n*3+2]=b.p.z-tv.z*len; trB[n*3]=b.p.x; trB[n*3+1]=b.p.y; trB[n*3+2]=b.p.z; trW[n]=w;
     trC[n*3]=1.0; trC[n*3+1]=0.55; trC[n*3+2]=0.16; n++; }
@@ -1671,6 +1671,9 @@ function drawMap(dt){
   for(const m of torps){ const mine=m.side==='me', col=mine?'rgba(122,200,255,.85)':'rgba(255,90,72,.95)', a=stalk(m.pos,mine?'rgba(122,200,255,.35)':'rgba(255,90,72,.4)');
     path(m,mine?'rgba(122,200,255,.45)':'rgba(255,90,72,.5)'); X.fillStyle=col; X.beginPath(); X.moveTo(a.x,a.y-5); X.lineTo(a.x+4,a.y+3); X.lineTo(a.x-4,a.y+3); X.fill(); }
   for(const m of missiles){ if(!m.alive||m.kind!=='icpt'||m.side!=='me') continue; const a=stalk(m.pos,'rgba(90,230,120,.35)'); path(m,'rgba(90,230,120,.5)'); X.fillStyle='#5ae678'; X.beginPath(); X.moveTo(a.x,a.y-5); X.lineTo(a.x+4,a.y+3); X.lineTo(a.x-4,a.y+3); X.fill(); }
+  // PDC rounds in flight: tiny dots (yours amber, theirs red); thinned out evenly if there are very many
+  { const st=Math.max(1,Math.ceil(bullets.length/5000)); for(let i=0;i<bullets.length;i+=st){ const b=bullets[i]; if(b.life<=0) continue; const a=P(b.p); if(a.x<0||a.y<0||a.x>W||a.y>H) continue;
+      X.fillStyle=b.side==='me'?'rgba(255,190,110,.75)':'rgba(255,90,70,.75)'; X.fillRect(a.x-0.75,a.y-0.75,1.5,1.5); } }
   for(const g of deadTorps){ const a=P(g.p); X.globalAlpha=Math.min(1,g.t); X.fillStyle='#8a8a8a'; X.beginPath(); X.arc(a.x,a.y,2.5,0,TAU); X.fill(); X.globalAlpha=1; }
   for(const e of foes){ const p=e.group.position, blind=blindTo(me,p), dead=e.dead, a=stalk(p,dead?'rgba(140,140,140,.35)':'rgba(255,120,90,.45)'), d=p.distanceTo(c);
     cone(p,fwdOf(e,new V3()),dead?'rgba(120,120,120,.45)':blind?'rgba(160,160,160,.5)':'rgba(255,90,70,.55)',dead?'#8a8a8a':blind?'#aaa':'#ff8a70');
