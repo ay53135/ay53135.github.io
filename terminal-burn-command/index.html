@@ -140,9 +140,10 @@
       <b><kbd>B</kbd></b><span>drop a decoy (10): only fools torpedoes you are notching, crossing their line of sight near 90°</span>
       <b><kbd>G</kbd></b><span>PDCs: automatic defense / manual</span>
       <b><kbd>R</kbd> / middle mouse</b><span>designate the hostile nearest the pointer as a PDC target (one per gun)</span>
-      <b><kbd>C</kbd></b><span>clear PDC designations</span>
+      <b><kbd>K</kbd></b><span>clear PDC designations</span>
+      <b><kbd>C</kbd></b><span>swing the camera back behind the ship (throttle changes do too)</span>
       <b><kbd>V</kbd></b><span>camera: chase / target view</span>
-      <b>Right-drag · wheel</b><span>orbit the camera · zoom (burning swings it back behind you)</span>
+      <b>Right-drag · wheel</b><span>orbit the camera · zoom (C or a throttle change swings it back)</span>
       <b><kbd>M</kbd></b><span>3D tactical map (click a hostile to lock)</span>
       <b><kbd>P</kbd> &nbsp;<kbd>N</kbd></b><span>pause, mute</span>
     </div>
@@ -1086,7 +1087,7 @@ function updatePlayerShip(dt){
   // drive: main burn up to 12 g on a sticky throttle, retro thrusters give 1 g; nothing without a working drive
   const drive=hasDrive(s), fwd=fwdOf(s,tv2);
   // sticky throttle: Shift opens it, Ctrl closes it, X cuts it; the drive spools toward the setting
-  if(inp.up) s.throttle=Math.min(1,(s.throttle||0)+dt*0.6); if(inp.down) s.throttle=Math.max(0,(s.throttle||0)-dt*0.6);
+  if(inp.up) s.throttle=Math.min(1,(s.throttle||0)+dt*0.6); if(inp.down) s.throttle=Math.max(0,(s.throttle||0)-dt*0.6); if(inp.up||inp.down) orbit.recenter=true;
   const set=drive?(s.throttle||0):0; s.thr+=clamp(set-s.thr,-dt*1.5,dt/1.2);
   s.gNow=drive?s.thr*12:0; if(s.gNow>0) s.vel.addScaledVector(fwd,s.gNow*9.81*dt);
   if(drive&&inp.retro){ s.vel.addScaledVector(fwd,-1*9.81*dt); s.retro=true; } else s.retro=false;
@@ -1414,6 +1415,8 @@ function updateInterceptor(m,dt){
     for(let i=0;i<50;i++){ tv.set(rnd(-1,1),rnd(-1,1),rnd(-1,1)).normalize().multiplyScalar(rnd(60,160)); fx.spawn(m.pos.x,m.pos.y,m.pos.z,tv.x,tv.y,tv.z,rnd(0.15,0.35),rnd(0.3,0.7),0.05,[1,0.85,0.55,1],[1,0.4,0.1,0],0.7); }
     if(!m.vis) for(const th of missiles){ if(!th.alive||th.side===m.side||th.kind!=='torp') continue; const r=sweptMin(m.pos,m.pos,th.prevPos,th.pos); if(r<45) hitMissile(th,r<15?3:1,m.side); } }
 }
+const JINK_G=16, _jk1=new V3(), _jk2=new V3();
+function jinkRand(id,k){ let h=2166136261; const str=id+':'+k; for(let i=0;i<str.length;i++){ h^=str.charCodeAt(i); h=Math.imul(h,16777619); } h^=h>>>13; h=Math.imul(h,0x5bd1e995); h^=h>>>15; return (h>>>0)/4294967296; }
 function updateTorp(m,dt){
   const tgt=m.tgt, dec=m.decoy, guided=!m.lost&&(dec||tgt&&!tgt.dead&&(m.side==='en'?(!m.pl||(!m.owner.dead&&hasSensors(m.owner))):(me&&!me.dead&&hasSensors(me))));
   const fwd=m.dir; m.armT-=dt;
@@ -1423,6 +1426,12 @@ function updateTorp(m,dt){
     const rel=tp.sub(m.pos), relv=tv3.subVectors(tvel,m.vel), dist=rel.length(); const los=tv2.copy(rel).divideScalar(Math.max(dist,1));
     const close=Math.max(80,-rel.dot(relv)/Math.max(dist,1)), tgo=Math.max(0.05,dist/close);
     const zem=rel.clone().addScaledVector(relv,tgo), acc=zem.multiplyScalar(3/(tgo*tgo)); acc.addScaledVector(los,-acc.dot(los));
+    // in a LAN duel torpedoes jink on the way in: a hard sideways dodge (16 g) that changes direction every 0.7 s, so the defending
+    // PDCs' prediction is never quite right; the pattern comes from the torpedo's id and flight time, so both machines fly the same one.
+    // It stops in the last 1.5 s, when the homing has to take the torpedo onto the hull.
+    m.ft=(m.ft||0)+dt;
+    if(NET.lan&&!dec&&m.nid&&dist<25000&&tgo>1.5){ const k=Math.floor(m.ft/0.7), th=jinkRand(m.nid,k)*TAU, u=_jk1.crossVectors(los,Math.abs(los.y)<0.9?UP:XA).normalize(), w=_jk2.crossVectors(los,u);
+      acc.addScaledVector(u,Math.cos(th)*JINK_G*9.81).addScaledVector(w,Math.sin(th)*JINK_G*9.81); }
     const am=acc.length(), AM=(m.side==='en'&&!m.pl?ENEMY_TORP_LAT:TORP_LAT)*9.81; if(am>AM) acc.multiplyScalar(AM/am);
     // steering draws on a small separate reserve; once it is spent the torpedo can no longer correct its course
     if(m.latDv>0) m.latDv-=acc.length()*dt; else acc.set(0,0,0);
@@ -1472,8 +1481,8 @@ function updateSlugs(dt){
 // ================= camera, tracers =================
 let camOverride=null;
 // orbit camera (right-drag): yaw/pitch offsets around the ship and a zoom factor; burning eases it back to the chase view, like a driving-game orbit cam
-const orbit={yaw:0,pitch:0,zoom:1,held:false,relT:0,wasG:0,kick:false};
-function onOrbitDrag(dx,dy){ if(mapOpen){ mapView.yaw-=dx*0.008; mapView.pitch=(mapView.pitch+dy*0.006)%TAU; return; } if(!me||(state!=='fly'&&state!=='dead')) return; orbit.yaw-=dx*0.006; orbit.pitch=clamp(orbit.pitch-dy*0.005,-1.35,1.35); orbit.held=true; }
+const orbit={yaw:0,pitch:0,zoom:1,held:false,relT:0,wasG:0,kick:false,recenter:false};
+function onOrbitDrag(dx,dy){ if(mapOpen){ mapView.yaw+=dx*0.008; mapView.pitch=(mapView.pitch+dy*0.006)%TAU; return; } if(!me||(state!=='fly'&&state!=='dead')) return; orbit.yaw-=dx*0.006; orbit.pitch=clamp(orbit.pitch-dy*0.005,-1.35,1.35); orbit.held=true; }
 function onOrbitZoom(dy){ if(mapOpen){ mapView.R=clamp(mapView.R*Math.exp(dy*0.0015),1500,900000); mapView.auto=false; return; } orbit.zoom=clamp(orbit.zoom*Math.exp(dy*0.0012),0.45,4); }
 function updateCamera(dt){
   if(camOverride){ camera.position.copy(camOverride.p); camera.up.set(0,1,0); camera.lookAt(camOverride.l); return; }
@@ -1487,14 +1496,10 @@ function updateCamera(dt){
       const want=new V3().copy(g.position).addScaledVector(dir,-L*1.7).addScaledVector(up,L*0.45).addScaledVector(side,L*0.25);
       camPos.addScaledVector(me.vel,dt); camPos.lerp(want,1-Math.exp(-dt*5)); camLook.lerp(lockTgt.group.position,1-Math.exp(-dt*6)); camUp.lerp(up,1-Math.exp(-dt*4)).normalize();
     } else {
-      // chase view, swung round by the orbit offsets; any burn (main drive or retro) eases the orbit back behind the ship
+      // chase view, swung round by the orbit offsets; it eases back behind the ship only when you change the throttle or press C
       orbit.held=mouse.rDown&&mouse.rDrag&&!mapOpen;
-      // return to chase: at once when a burn starts from zero g; if the ship was already accelerating, only after 3 s
-      const acc=(me.gNow||0)>0.3||me.retro;
-      if(orbit.held){ orbit.relT=0; orbit.kick=false; } else { orbit.relT+=dt; if(acc&&!orbit.wasG) orbit.kick=true; }
-      orbit.wasG=acc;
-      if(!orbit.held&&acc&&(orbit.kick||orbit.relT>3)){ const k=Math.exp(-dt*1.8); orbit.yaw*=k; orbit.pitch*=k; }
-      if(Math.abs(orbit.yaw)+Math.abs(orbit.pitch)<0.01) orbit.kick=false;
+      if(orbit.held) orbit.recenter=false;
+      if(orbit.recenter){ const k=Math.exp(-dt*2.2); orbit.yaw*=k; orbit.pitch*=k; if(Math.abs(orbit.yaw)+Math.abs(orbit.pitch)<0.005){ orbit.yaw=orbit.pitch=0; orbit.recenter=false; } }
       const zr=orbit.zoom, off=new V3(-L*1.5*zr,L*0.58*zr,0).applyAxisAngle(new V3(0,0,1),orbit.pitch).applyAxisAngle(UP,orbit.yaw).applyQuaternion(g.quaternion);
       const swung=Math.min(1,(Math.abs(orbit.yaw)+Math.abs(orbit.pitch))*2);
       const want=new V3().copy(g.position).add(off);
@@ -1588,14 +1593,14 @@ function updateHUD(dt){
   $('lockline').innerHTML=(me.quad&&me.quad.some(q=>q.m.dead)&&hasSensors(me)?`<span style="color:#ff7a5a">BLIND: ${me.quad.filter(q=>q.m.dead).map(q=>q.m.name.split(' ')[0].toUpperCase()).join(', ')}</span><br>`:'')+(!hasSensors(me)?'<span style="color:#ff5a4a">SENSORS DOWN · NO LOCK</span>':lockTgt?(lockP>=1?`<span style="color:#ff5a48">LOCKED · ${(lockTgt.group.position.distanceTo(me.group.position)/1000).toFixed(1)} km</span>`:`<span style="color:#ffcf8a">LOCKING ${Math.round(lockP*100)}%</span>`):'<span style="color:#888">NO LOCK · press T</span>');
   // boresight (where the bow points) and the railgun lead pip
   { const b=screenOf(tv2.copy(me.group.position).addScaledVector(fwdOf(me,tv3),20000)); const el=$('boresight'); el.style.display=b.behind||state!=='fly'?'none':''; el.style.left=b.x+'px'; el.style.top=b.y+'px'; }
-  { const el=$('lead'); if(lockTgt&&lockP>=1&&state==='fly'){ const lp=screenOf(leadPoint(me,lockTgt)); el.style.display=lp.behind?'none':''; el.style.left=lp.x+'px'; el.style.top=lp.y+'px'; } else el.style.display='none'; }
+  $('lead').style.display='none';
   // brackets on every hostile ship
   let i=0, offTgt=null;
   for(const s of enemies){ const sc=screenOf(s.group.position), el=poolEl(brPool,i++,'br'); const d=s.group.position.distanceTo(me.group.position);
     const tr=teleEl.classList.contains('hidden')?null:teleEl.getBoundingClientRect(), underTele=tr&&sc.x>tr.left&&sc.x<tr.right&&sc.y>tr.top&&sc.y<tr.bottom;
     const on=!sc.behind&&sc.x>0&&sc.x<W&&sc.y>0&&sc.y<H; el.style.display=on&&!underTele?'':'none'; if(!on){ if(s===lockTgt||(!lockTgt&&!s.dead&&!offTgt)) offTgt=sc; continue; }
     const scale=H/(2*Math.tan(camera.fov*Math.PI/360)), rad=Math.max(16,s.L*0.55*scale/Math.max(1,camDist(s.group.position)));
-    el.style.left=sc.x+'px'; el.style.top=sc.y+'px'; el.style.width=el.style.height=Math.min(rad*2,H*0.8)+'px';
+    el.style.left=sc.x+'px'; el.style.top=sc.y+'px'; el.style.width=el.style.height=Math.min(rad*2,H*0.8)+'px'; s._br={x:sc.x,y:sc.y,h:Math.min(rad*2,H*0.8)/2,t:simT};
     el.className='br'+(s===lockTgt?' lock':'')+(s.dead?' dead':''); el.firstChild.textContent=s.dead?'':`${s.def.name.toUpperCase()} ${(d/1000).toFixed(1)} km${blindTo(me,s.group.position)?' · NO TRACK':''}${s===lockTgt&&lockP<1?' · '+Math.round(lockP*100)+'%':''}`; }
   for(;i<brPool.length;i++) brPool[i].style.display='none';
   // off-screen arrow toward the locked (or first) hostile
@@ -1634,6 +1639,9 @@ function dirLine(p,dir,len,col,w,head,maxPx){ const a=screenOf(p); if(a.behind) 
   const b=screenOf(e); if(b.behind) return;
   let x1=b.x, y1=b.y; const l=Math.hypot(x1-a.x,y1-a.y); if(l>maxPx){ x1=a.x+(x1-a.x)*maxPx/l; y1=a.y+(y1-a.y)*maxPx/l; } arrow(a.x,a.y,x1,y1,col,w,head); }
 const _dl=new V3();
+// screen point at the end of a world-space direction from p, cut at the view frustum when it points back past the camera
+function screenEnd(p,dir,len){ const e=tv2.copy(p).addScaledVector(dir,len), z0=tv3.copy(p).applyMatrix4(camera.matrixWorldInverse).z, z1=_dl.copy(e).applyMatrix4(camera.matrixWorldInverse).z, zc=-(camera.near*4+1);
+  if(z1>zc){ if(z0>=zc) return null; e.lerpVectors(p,e,(z0-zc)/(z0-z1)); } const b=screenOf(e); return b.behind?null:{x:b.x,y:b.y}; }
 function drawVectors(){
   if(vc.width!==W||vc.height!==H){ vc.width=W; vc.height=H; } vx.clearRect(0,0,W,H);
   if(!me||!(state==='fly'||state==='dead')) return;
@@ -1645,7 +1653,9 @@ function drawVectors(){
     const pm=screenOf(tv3.copy(g).addScaledVector(v,50000)); if(!pm.behind){ vx.strokeStyle=VC; vx.lineWidth=1; vx.beginPath(); vx.arc(pm.x,pm.y,7,0,TAU); vx.moveTo(pm.x+7,pm.y); vx.lineTo(pm.x+13,pm.y); vx.moveTo(pm.x-7,pm.y); vx.lineTo(pm.x-13,pm.y); vx.moveTo(pm.x,pm.y-7); vx.lineTo(pm.x,pm.y-13); vx.stroke(); } }
   // hostiles: motion relative to you (orange arrow, 8 s ahead) and bow direction (white tick)
   for(const e of enemies){ if(e.dead) continue; const p=e.group.position, rv=new V3().subVectors(e.vel,me.vel), rs=rv.length();
-    if(rs>2) dirLine(p,rv.clone().divideScalar(rs),rs*8,'rgba(255,150,80,.9)',2,true,120);
+    if(rs>2&&e._br&&e._br.t===simT&&!e.dead){ const B=e._br, sc=screenOf(p), q=screenEnd(p,rv.clone().divideScalar(rs),rs*8); if(q&&!sc.behind){ let ux=q.x-sc.x, uy=q.y-sc.y; const lp=Math.hypot(ux,uy); if(lp>1){ ux/=lp; uy/=lp;
+        const lock=e===lockTgt, edge=lock?B.h*Math.SQRT2/(Math.abs(ux)+Math.abs(uy)):B.h/Math.max(Math.abs(ux),Math.abs(uy)), len=Math.min(120,lp);
+        vx.strokeStyle=lock?'#ff3a2a':'rgba(255,110,90,.6)'; vx.lineWidth=lock?1.5:1; vx.beginPath(); vx.moveTo(sc.x+ux*edge,sc.y+uy*edge); vx.lineTo(sc.x+ux*(edge+len),sc.y+uy*(edge+len)); vx.stroke(); } } }
     dirLine(p,fwdOf(e,new V3()),Math.max(e.L*1.5,p.distanceTo(camera.position)*0.03),'rgba(255,255,255,.75)',1.5,false,28); }
 }
 // ================= tactical map =================
@@ -1763,8 +1773,9 @@ function onKey(code){
   if(state!=='fly') return;
   if(code==='KeyT'||code==='Tab'||code==='MouseLock') lockNearMouse();
   if(code==='KeyR'||code==='MouseDesig') designatePdc();
-  if(code==='KeyC') clearPdc();
-  if(code==='KeyX'&&me){ me.throttle=0; msg('Throttle cut','#bfe4ff',0.8); }
+  if(code==='KeyC') orbit.recenter=true;
+  if(code==='KeyK') clearPdc();
+  if(code==='KeyX'&&me){ me.throttle=0; orbit.recenter=true; msg('Throttle cut','#bfe4ff',0.8); }
   if(code==='KeyG'){ pdcMode=pdcMode==='auto'?'manual':'auto'; msg('PDCs: '+pdcMode.toUpperCase()+(pdcMode==='manual'?' · R designates targets':' · defending against torpedoes'),'#7ae08a',1.6); }
   if(code==='KeyF') launchTorp();
   if(code==='KeyB'&&me){ if(!dropCM(me)) msg(me.cm>0?'Decoy launcher cycling':'No countermeasures left','#ffcf8a',1); }
