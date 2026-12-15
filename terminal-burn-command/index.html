@@ -1844,8 +1844,14 @@ function renderTele(){
   const asp=Math.round(fwdOf(tgt,tv).angleTo(tv2.subVectors(eye,c).normalize())*180/Math.PI);
   { const mine=missiles.filter(m=>m.alive&&m.kind==='torp'&&m.side==='me'&&m.tgt===tgt).sort((a,b)=>a.launchT-b.launchT), el=$('teleTti');
     if(mine.length){ const m=mine[0], rel=tv.subVectors(c,m.pos), dd=rel.length(), vc=-tv2.subVectors(tgt.vel,m.vel).dot(rel.divideScalar(Math.max(dd,1))), a=MY_TORP_G*9.81;
-      const left=m.burning?Math.max(0,TORP_DV-m.vel.distanceTo(m.v0)):0, tb=left/a, db=vc*tb+0.5*a*tb*tb;
-      const t=left>0&&dd<=db?(-vc+Math.sqrt(Math.max(0,vc*vc+2*a*dd)))/a:tb+(dd-db)/Math.max(1,vc+a*tb); el.innerHTML=`TTI <b>${t<10?t.toFixed(1):Math.round(t)}</b> s<br><span>WPN 1 OF ${mine.length} · ${(dd/1000).toFixed(1)} km · ${Math.round(Math.max(0,vc))} m/s</span>`; el.style.display=''; }
+      // time to cover dd with closing speed vc and the burn's acceleration a along the line of sight: dd = vc t + a t^2/2 while it
+      // burns (that holds even while it is still opening the range, vc < 0); with the burn over (or none left) it just coasts at vc
+      const left=m.burning?Math.max(0,TORP_DV-m.vel.distanceTo(m.v0)):0, tb=Number.isFinite(left)?left/a:Infinity;
+      let t=m.burning?(-vc+Math.sqrt(Math.max(0,vc*vc+2*a*dd)))/a:Infinity;
+      if(t>tb){ const db=vc*tb+0.5*a*tb*tb, v1=vc+a*tb; t=dd<=db?t:(v1>1?tb+(dd-db)/v1:Infinity); }
+      if(!m.burning) t=vc>1?dd/vc:Infinity;
+      const ts=Number.isFinite(t)?(t<10?t.toFixed(1):String(Math.round(t))):'—';
+      el.innerHTML=`TTI <b>${ts}</b> s<br><span>WPN 1 OF ${mine.length} · ${(dd/1000).toFixed(1)} km · ${Math.round(Math.max(0,vc))} m/s</span>`; el.style.display=''; }
     else el.style.display='none'; }
   $('teleLab').textContent=`TELESCOPE ×${Math.round(camera.fov/teleCam.fov)} · ${tgt.def.name.toUpperCase()} · ${(d/1000).toFixed(1)} km · ${asp<45?'bow on':asp>135?'stern on':'broadside'}${tgt.dead?' · DESTROYED':''}`;
 }
