@@ -720,7 +720,7 @@ function damageModule(m,amt,cause){
 function destroyModule(m){ const q0=msgQuiet; msgQuiet=ship!==me&&!['drive','magazine','reactor'].includes(m.kind); try{ destroyModule0(m); } finally{ msgQuiet=q0; } }
 function destroyModule0(m){
   m.dead=true; const s=ship, c=toWorld(boxCenter(m).toArray()); if(s!==me) score+=(m.kind==='crew'?120:300)*scoreMul();
-  const label={pdc:'destroyed',flak:'destroyed',launcher:'destroyed',radiator:'shot away',sensor:'shot away',bridge:'destroyed',drive:'DRIVE OFFLINE',magazine:'MAGAZINE DETONATION',reactor:'REACTOR BREACH',hull:'structural failure'}[m.kind];
+  const label={pdc:'destroyed',flak:'destroyed',launcher:'destroyed',radiator:'shot away',sensor:'shot away',bridge:'destroyed',drive:'DRIVE OFFLINE',magazine:'MAGAZINE DESTROYED',reactor:'REACTOR BREACH',hull:'structural failure'}[m.kind];
   if(m.kind!=='crew') msg((s===me?'OWN SHIP · ':'')+((m.kind==='drive'||m.kind==='magazine'||m.kind==='reactor')?label:m.name+' '+label), s===me?'#ff5a48':m.kind==='reactor'?'#6fe0ff':'#ffcf8a');
   if(m.kind==='pdc'||m.kind==='flak'||m.kind==='launcher'){
     const t=s.turrets.find(t=>t.mod===m); boom(c,0.9); if(t){ t.burst=0; for(const mesh of t.meshes) mesh.material=burntMat; t.pitch.rotation.x=0.5; t.yaw.rotation.y+=rnd(-1,1);
@@ -732,7 +732,7 @@ function destroyModule0(m){
   else if(m.kind==='sensor'){ boom(c,0.7); detach(m.obj,new V3(rnd(-5,5),18,rnd(-5,5)).applyQuaternion(s.group.quaternion)); s.sensorDead=true; s.lagAdd+=0.22; msg('Fire control blinded: guns lag','#ffcf8a',2); }
   else if(m.kind==='bridge'){ boom(c,1.2); s.accMul=2.2; s.lagAdd+=0.12; addEmitter(m.sec,boxCenter(m).toArray(),[0,1,0],'fire',16); msg('Command lost: guns lose accuracy','#ffcf8a',2); }
   else if(m.kind==='drive'){ boom(c,1.6); s.turnMul=0; s.thr=0; s.gNow=0; for(const p of s.plumes) p.m.visible=false; if(s.driveGlow) s.driveGlow.visible=false; msg('Ship can no longer maneuver','#ffcf8a',2); }
-  else if(m.kind==='magazine'){ boom(c,2.8); s.noAmmo=true; s.pend.push({t:0.15,p:boxCenter(m).toArray(),dmg:300*Math.sqrt(s.S)*(m.boomMul||1),R:s.L*0.32*Math.sqrt(m.boomMul||1),mag:true}); for(const t of s.turrets) if(t.kind!=='pdc'&&!t.mod.dead){ t.mod.hp=0; } }
+  else if(m.kind==='magazine'){ boom(c,0.6); s.noAmmo=true; }
   else if(m.kind==='reactor'&&(s===me||s.remote)){ coreDump(s,m); }
   else if(m.kind==='reactor'){ s.meltdown=0; sfx.alarm(); }
   else if(m.kind==='crew'){ crewLost(s,m); }
@@ -2104,7 +2104,7 @@ function aiCountermeasures(s,dt){ if(!(s.cm>0)||(s.cmT||0)>0) return;
 enemies=[spawnShip(LEVELS[3],new V3(0,0,0),new Q().setFromAxisAngle(UP,0.6),new V3(0,0,0))];
 $('loading').remove(); setState('title');
 requestAnimationFrame(frame);
-window.__tbc={get state(){return state;},get me(){return me;},get enemies(){return enemies;},get missiles(){return missiles;},get slugs(){return slugs;},get lock(){return {t:lockTgt,p:lockP};},
+window.__tbc={get state(){return state;},withShip,destroyModule,get me(){return me;},get enemies(){return enemies;},get missiles(){return missiles;},get slugs(){return slugs;},get lock(){return {t:lockTgt,p:lockP};},
   startGame,cycleLock,launchTorp,fireRails,keys,setLock:i=>{ lockTgt=enemies[i]; lockP=1; },dbg:()=>({snd:()=>({pdc:SND.pdc&&SND.pdc.out.gain.value,rcs:SND.rcs&&SND.rcs.g.gain.value,lvl:SND.rcsLvl,ac:AC&&AC.state}),setCam:(p,l)=>{ camOverride=p?{p,l}:null; },camPos,camera,setState,withShip,impact,leadPoint,killShip:(s,r)=>withShip(s,()=>killShip(r)),killCrew:(s,n)=>withShip(s,()=>{ let k=0; for(const m of s.mods) if(m.kind==='crew'&&!m.dead&&k<n){ damageModule(m,99); k++; } }),enemyTorp:(i,dist)=>{ const e=enemies[i], d=new V3().subVectors(e.group.position,me.group.position).normalize(); const pos=me.group.position.clone().addScaledVector(d,dist); return spawnTorp(e,me,pos,d.clone().negate()); },nextWave,setWave:w=>{ wave=w; startWave(); },railHits:()=>railHits,mapHits:()=>mapHits,predictTorp,simT:()=>simT,sensed,blindAt,killMyMod:id=>withShip(me,()=>damageModule(modById(me,id),9999)),enemyRailShots:()=>enemyRailShots,killSensor:(id='sensor')=>withShip(me,()=>damageModule(modById(me,id),999)),scene,torpHits:()=>torpHits,stats:()=>({bullets:bullets.length,mine:bullets.filter(b=>b.side==='me').length,pdcShipHits,fired})})};
 }
 </script>
