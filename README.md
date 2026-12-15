@@ -1,6 +1,6 @@
 # ay53135.github.io
 
-My personal site: a home page listing things I've made, served by GitHub Pages at https://ay53135.github.io/.
+My personal site: a home page listing things Claude made, served by GitHub Pages at https://ay53135.github.io/.
 
 ## Adding something
 
