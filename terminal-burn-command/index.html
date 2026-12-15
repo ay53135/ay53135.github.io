@@ -12,50 +12,54 @@
   #loading{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;color:#8fb8d0;font-size:15px;letter-spacing:.1em}
   #hud{position:fixed;inset:0;pointer-events:none}
   #tl{position:absolute;left:18px;top:14px}
-  #score{font-size:28px;font-weight:800;color:#fff;text-shadow:0 0 8px rgba(0,0,0,.8)}
-  #tgt{font-size:12px;font-weight:600;color:#6fb4e0;letter-spacing:.06em;margin-top:2px}
-  #tr{position:absolute;right:14px;top:12px;background:rgba(0,0,0,.72);border:1px solid rgba(176,28,20,.55);border-radius:8px;padding:8px 10px;width:300px}
-  #tr .h{font-size:11px;font-weight:700;color:#d06a5a;letter-spacing:.1em;display:flex;justify-content:space-between}
-  #schem{display:block;width:300px;height:150px;margin:4px 0}
-  #modlist{display:grid;grid-template-columns:1fr auto;gap:1px 10px;font-size:11.5px}
+  #score{font-size:19px;font-weight:800;color:#fff;text-shadow:0 0 8px rgba(0,0,0,.8)}
+  #tgt{font-size:10px;font-weight:600;color:rgba(111,180,224,.8);letter-spacing:.08em;margin-top:2px}
+  #tr{position:absolute;right:12px;top:10px;background:rgba(0,0,0,.5);border:1px solid rgba(176,28,20,.3);border-radius:5px;padding:6px 8px;width:236px}
+  #tr .h{font-size:9.5px;font-weight:700;color:#d06a5a;letter-spacing:.1em;display:flex;justify-content:space-between}
+  #schem{display:block;width:236px;height:118px;margin:3px 0}
+  #modlist{display:grid;grid-template-columns:1fr auto;gap:0 10px;font-size:9.5px;color:#b8c0ca}
   #modlist span:nth-child(even){text-align:right;font-variant-numeric:tabular-nums}
-  #bl{position:absolute;left:18px;bottom:16px;background:rgba(0,0,0,.72);border:1px solid rgba(60,140,200,.55);border-radius:8px;padding:10px 12px;width:270px;font-size:12px}
-  #bl .t{font-weight:800;font-size:14px;color:#fff;margin-bottom:4px;display:flex;justify-content:space-between}
-  #own{display:block;width:270px;height:120px;margin:2px 0 4px}
-  .lab{color:#6fb4e0;font-weight:600;font-size:11px;letter-spacing:.06em;display:flex;justify-content:space-between;margin:2px 0}
+  #bl{position:absolute;left:12px;bottom:12px;background:rgba(0,0,0,.5);border:1px solid rgba(60,140,200,.28);border-radius:5px;padding:7px 9px;width:220px;font-size:10.5px}
+  #bl .t{font-weight:700;font-size:11.5px;color:#fff;margin-bottom:4px;display:flex;justify-content:space-between}
+  #own{display:block;width:220px;height:98px;margin:2px 0 3px}
+  .lab{color:#6fb4e0;font-weight:600;font-size:9.5px;letter-spacing:.06em;display:flex;justify-content:space-between;margin:2px 0}
   .lab b{color:#fff;font-weight:700}
-  .bar{height:7px;background:rgba(20,30,40,.8);border-radius:2px;overflow:hidden;margin:2px 0 5px}
+  .bar{height:4px;background:rgba(20,30,40,.8);border-radius:2px;overflow:hidden;margin:2px 0 5px}
   .bar i{display:block;height:100%;background:#5ab4ff}
-  #wpn{position:absolute;right:14px;bottom:16px;background:rgba(0,0,0,.72);border:1px solid rgba(60,140,200,.55);border-radius:8px;padding:10px 12px;width:230px;font-size:12px}
-  #wpn .row{display:flex;justify-content:space-between;margin:3px 0}
-  #wpn .k{color:#6fb4e0;font-weight:700;letter-spacing:.06em;font-size:11px}
-  #lockline{margin-top:6px;font-weight:800;letter-spacing:.08em;min-height:16px}
-  .br{position:absolute;transform:translate(-50%,-50%);border:1.5px solid rgba(255,110,90,.8);pointer-events:none}
-  .br span{position:absolute;left:100%;top:-3px;margin-left:6px;font-size:11px;font-weight:700;color:#ff8a70;white-space:nowrap;text-shadow:0 0 4px #000}
-  .br.lock{border-color:#ff3a2a;border-width:2px;transform:translate(-50%,-50%) rotate(45deg)}
+  #wpn{position:absolute;right:12px;bottom:12px;background:rgba(0,0,0,.5);border:1px solid rgba(60,140,200,.28);border-radius:5px;padding:7px 9px;width:196px;font-size:10.5px}
+  #wpn .row{display:flex;justify-content:space-between;margin:2px 0}
+  #wpn .k{color:#6fb4e0;font-weight:700;letter-spacing:.06em;font-size:9.5px}
+  #lockline{margin-top:4px;font-weight:700;letter-spacing:.08em;min-height:13px;font-size:10px}
+  .br{position:absolute;transform:translate(-50%,-50%);border:1px solid rgba(255,110,90,.6);pointer-events:none}
+  .br span{position:absolute;left:100%;top:-3px;margin-left:5px;font-size:9.5px;font-weight:600;color:rgba(255,138,112,.85);white-space:nowrap;text-shadow:0 0 4px #000}
+  .br.lock{border-color:#ff3a2a;border-width:1.5px;transform:translate(-50%,-50%) rotate(45deg)}
   .br.lock span{transform:rotate(-45deg);transform-origin:0 0}
-  .br.dead{border-color:rgba(140,140,140,.5)}
+  .br.dead{border-color:rgba(140,140,140,.4)}
   .br.dead span{color:#999}
-  .tk{position:absolute;transform:translate(-50%,-50%);font-size:10.5px;font-weight:800;color:#ff5a48;white-space:nowrap;text-shadow:0 0 4px #000;pointer-events:none}
+  .tk{position:absolute;transform:translate(-50%,-50%);font-size:9.5px;font-weight:600;color:#ff5a48;white-space:nowrap;text-shadow:0 0 4px #000;pointer-events:none}
   .tk.mine{color:#7ac8ff}
-  .tk.icpt{color:#5ae678;font-size:12px}
-  .tk.pdc{color:#7ae08a;font-size:10px}
-  #lead{position:absolute;width:14px;height:14px;margin:-7px 0 0 -7px;border:2px solid #ffd24a;border-radius:50%;pointer-events:none}
+  .tk.t{transform:translate(-3px,-50%);padding-left:9px;line-height:1}
+  .tk.t::before{content:'';position:absolute;left:0;top:50%;width:6px;height:6px;margin-top:-3px;border-radius:50%;background:currentColor;box-shadow:0 0 4px currentColor}
+  .tk.dead{color:#8a8a8a}
+  .tk.dead::before{box-shadow:none}
+  .tk.icpt{color:#5ae678;font-size:9px}
+  .tk.pdc{color:#7ae08a;font-size:9px}
+  #lead{position:absolute;width:12px;height:12px;margin:-6px 0 0 -6px;border:1px solid #ffd24a;border-radius:50%;pointer-events:none}
   #boresight{position:absolute;width:26px;height:26px;margin:-13px 0 0 -13px;pointer-events:none;opacity:.7}
   #boresight i{position:absolute;background:#bfe4ff}
   #boresight .l{left:0;top:12.5px;width:8px;height:1px}#boresight .r{right:0;top:12.5px;width:8px;height:1px}#boresight .t{left:12.5px;top:0;width:1px;height:8px}#boresight .b{left:12.5px;bottom:0;width:1px;height:8px}
-  #arrow{position:absolute;width:0;height:0;border-left:16px solid #ff6a5a;border-top:9px solid transparent;border-bottom:9px solid transparent;transform-origin:0 50%}
+  #arrow{position:absolute;width:0;height:0;border-left:11px solid rgba(255,106,90,.8);border-top:6px solid transparent;border-bottom:6px solid transparent;transform-origin:0 50%}
   .pop{position:absolute;transform:translate(-50%,-50%);font-size:14px;font-weight:800;white-space:nowrap;text-shadow:0 0 6px #000}
   #msgs{position:absolute;left:0;right:0;top:15%;text-align:center}
-  #msgs div{font-size:16px;font-weight:800;margin:3px 0;text-shadow:0 0 8px #000}
-  #warn{position:absolute;left:0;right:0;top:27%;text-align:center;font-size:13px;font-weight:800;color:#ff4a3a;letter-spacing:.12em;text-shadow:0 0 6px #000}
-  #tele{position:absolute;left:18px;top:86px;width:320px;height:200px;border:2px solid rgba(60,140,200,.6);border-radius:6px;box-sizing:border-box;pointer-events:none}
+  #msgs div{font-size:12.5px;font-weight:700;margin:2px 0;text-shadow:0 0 6px #000;opacity:.92}
+  #warn{position:absolute;left:0;right:0;top:24%;text-align:center;font-size:10.5px;font-weight:700;color:#ff4a3a;letter-spacing:.12em;text-shadow:0 0 6px #000}
+  #tele{position:absolute;left:12px;top:56px;width:272px;height:170px;border:1px solid rgba(60,140,200,.35);border-radius:4px;box-sizing:border-box;pointer-events:none}
   #tele i{position:absolute;background:rgba(120,200,255,.35)}
   #tele .h{left:50%;top:50%;width:30px;height:1px;margin-left:-15px}#tele .v{left:50%;top:50%;width:1px;height:30px;margin-top:-15px}
-  #teleTti{position:absolute;right:6px;top:5px;text-align:right;font:700 13px/1.25 ui-monospace,Menlo,Consolas,monospace;color:#d8ffd8;background:rgba(0,0,0,.6);padding:2px 6px;border-radius:3px;letter-spacing:.04em}
-  #teleTti b{font-size:18px;color:#fff}
-  #teleTti span{font-size:10px;color:#a8e8b0}
-  #teleLab{position:absolute;left:4px;bottom:4px;background:rgba(0,0,0,.7);padding:1px 5px;border-radius:3px;font-size:10.5px;font-weight:700;color:#8fc8ef;letter-spacing:.06em;text-shadow:0 0 4px #000}
+  #teleTti{position:absolute;right:5px;top:4px;text-align:right;font:700 10.5px/1.25 ui-monospace,Menlo,Consolas,monospace;color:#d8ffd8;background:rgba(0,0,0,.6);padding:2px 6px;border-radius:3px;letter-spacing:.04em}
+  #teleTti b{font-size:14px;color:#fff}
+  #teleTti span{font-size:9px;color:#a8e8b0}
+  #teleLab{position:absolute;left:3px;bottom:3px;background:rgba(0,0,0,.55);padding:1px 4px;border-radius:2px;font-size:9px;font-weight:700;color:#8fc8ef;letter-spacing:.06em;text-shadow:0 0 4px #000}
   #hud.mapOn #markers,#hud.mapOn #boresight,#hud.mapOn #lead,#hud.mapOn #arrow,#hud.mapOn #vec,#hud.mapOn #tele{display:none!important}
   #flash{position:fixed;inset:0;background:#fff;opacity:0;pointer-events:none}
   #ui{position:fixed;inset:0;pointer-events:none;display:flex;align-items:center;justify-content:center}
@@ -611,7 +615,8 @@ function segPointDist(a,b,p){ tv.subVectors(b,a); const l2=tv.lengthSq()||1e-9; 
 
 // ================= effects =================
 const msgEl=$('msgs');
-function msg(text,color='#fff',dur=2.4){ const d=document.createElement('div'); d.textContent=text; d.style.color=color; msgEl.appendChild(d); while(msgEl.children.length>4) msgEl.firstChild.remove(); setTimeout(()=>d.remove(),dur*1000); }
+let msgQuiet=false;
+function msg(text,color='#fff',dur=2.4){ if(msgQuiet) return; const d=document.createElement('div'); d.textContent=text; d.style.color=color; msgEl.appendChild(d); while(msgEl.children.length>4) msgEl.firstChild.remove(); setTimeout(()=>d.remove(),dur*1000); }
 const pops=[]; const popLayer=$('markers');
 function popup(pos,text,color){ const el=document.createElement('div'); el.className='pop'; el.textContent=text; el.style.color=color; popLayer.appendChild(el); pops.push({p:pos.clone(),el,t:1.6}); }
 function camDist(p){ return p.distanceTo(camera.position); }
@@ -694,7 +699,8 @@ function damageModule(m,amt,cause){
   else if(m.kind==='hull' && m.hp/m.mhp<0.5 && !m.burning){ m.burning=true; const c=boxCenter(m); addEmitter(m.sec,[c.x,m.max[1],c.z*0.3],[0,1,0],'fire',14); addEmitter(m.sec,[c.x,0,m.max[2]],[0,0,1],'vent',20,6); }
   checkStructure();
 }
-function destroyModule(m){
+function destroyModule(m){ const q0=msgQuiet; msgQuiet=ship!==me&&!['drive','magazine','reactor'].includes(m.kind); try{ destroyModule0(m); } finally{ msgQuiet=q0; } }
+function destroyModule0(m){
   m.dead=true; const s=ship, c=toWorld(boxCenter(m).toArray()); if(s!==me) score+=(m.kind==='crew'?120:300)*scoreMul();
   const label={pdc:'destroyed',flak:'destroyed',launcher:'destroyed',radiator:'shot away',sensor:'shot away',bridge:'destroyed',drive:'DRIVE OFFLINE',magazine:'MAGAZINE DETONATION',reactor:'REACTOR BREACH',hull:'structural failure'}[m.kind];
   if(m.kind!=='crew') msg((s===me?'OWN SHIP · ':'')+((m.kind==='drive'||m.kind==='magazine'||m.kind==='reactor')?label:m.name+' '+label), s===me?'#ff5a48':m.kind==='reactor'?'#6fe0ff':'#ffcf8a');
@@ -1002,7 +1008,7 @@ function clearScene(){
   for(const s of allShips()){ scene.remove(s.group); }
   for(const m of missiles) if(m.model) scene.remove(m.model);
   for(const d of debris) scene.remove(d.m);
-  missiles=[]; bullets=[]; slugs=[]; debris=[]; me=null; enemies=[];
+  missiles=[]; bullets=[]; slugs=[]; debris=[]; deadTorps=[]; me=null; enemies=[];
 }
 
 // ================= crew and armor zones =================
@@ -1185,7 +1191,7 @@ function updateEnemyShip(s,dt){
   ai.railT-=dt;
   if(ai.railT<=0&&dist<400000){ ai.railT=rnd(6,10)/lvl; const lp=leadPoint(s,me);
     for(const t of s.turrets){ if(t.kind!=='rail'||t.mod.dead) continue; t.base.getWorldPosition(t.wp); t.base.getWorldQuaternion(tq); t.nw.copy(UP).applyQuaternion(tq);
-      const des=tv.subVectors(lp,t.wp).normalize(); if(des.dot(t.nw)<-0.08) continue; enemyRailShots++; t.aim.copy(des); aimTurretVisual(t,tq); fireSlug(s,t,0.0012*s.accMul+0.0006/lvl); } }
+      const des=tv.subVectors(lp,t.wp).normalize(); if(des.dot(t.nw)<-0.08) continue; enemyRailShots++; t.aim.copy(des); aimTurretVisual(t,tq); fireSlug(s,t,(0.0012*s.accMul+0.0006/lvl)*1.5); } }
   ai.torpT-=dt;
   // torpedo salvos: several at once, ripple-fired from every working launcher
   if(ai.torpT<=0&&dist<300000&&!s.noAmmo){ ai.torpT=rnd(14,22)/lvl; const inFlight=missiles.filter(m=>m.alive&&m.owner===s&&m.kind==='torp').length;
@@ -1213,7 +1219,7 @@ function updateShipCommon(s,dt){
       } }
     for(const d of s.decals){ d.t+=dt; d.ring.material.opacity=Math.max(0,1-d.t/4); d.ring.visible=d.t<4; }
   });
-  if(s.crewMsgDue&&simT>=s.crewMsgDue){ s.crewMsgDue=0; if(!s.dead) msg(`Crew casualties · ${crewAlive(s)} of ${s.crewN} left`,'#ff7a5a',1.8); }
+  if(s.crewMsgDue&&simT>=s.crewMsgDue){ s.crewMsgDue=0; if(!s.dead&&s===me) msg(`Crew casualties · ${crewAlive(s)} of ${s.crewN} left`,'#ff7a5a',1.8); }
   if(s.quad) for(const q of s.quad) q.wedge.visible=!!q.m.dead&&!s.dead&&s===me; // strictly boolean: three.js only hides objects whose visible is exactly false
   // smoothed acceleration estimate (what a fire-control radar would measure)
   s.prevVel=s.prevVel||s.vel.clone(); const a=tv.subVectors(s.vel,s.prevVel).divideScalar(Math.max(dt,1e-3)); s.accEst=(s.accEst||new V3()).lerp(a,Math.min(1,dt*3)); s.prevVel.copy(s.vel);
@@ -1350,7 +1356,7 @@ function hitMissile(th,dmg,bySide){
   if(!th.alive) return; th.hp-=dmg; if(th.hp>0) return;
   th.alive=false; if(th.model) scene.remove(th.model); boom(th.pos,th.kind==='torp'?0.8:0.5);
   if(th.nid&&th.owner&&th.owner.remote) netSend({t:'mk',id:th.nid,h:0}); // I decide what happens to missiles coming at me
-  if(th.kind==='torp'){ if(th.side==='me'){ popup(th.pos,'torpedo shot down','#ff8a70'); } else { score+=250; popup(th.pos,'torpedo killed +250','#7ac8ff'); } }
+  if(th.kind==='torp'&&th.side!=='me') score+=250;
 }
 // interceptors: enemy ships fire short-range ones (700 m/s, 9 s); the player's are long-range (to 4 km/s relative, about 90 s, out to ~150 km)
 const ICPT_AI={vmax:700,acc:700,life:9,turn:6,leadCap:4}, ICPT_MINE={vmax:4000,acc:300,life:90,turn:10,leadCap:60,latG:200}, ICPT_RANGE=150000;
@@ -1367,8 +1373,11 @@ function updateMissiles(dt){
     m.acc.lerp(tv.subVectors(m.vel,m.prevVel).divideScalar(Math.max(dt,1e-3)),0.3);
     if(m.alive){ m.model.position.copy(m.pos); }
   }
+  for(const m of missiles) if(!m.alive&&m.kind==='torp'&&!m.greyed){ m.greyed=true; deadTorps.push({p:m.pos.clone(),v:m.vel.clone(),t:4}); }
+  for(let i=deadTorps.length-1;i>=0;i--){ const d=deadTorps[i]; d.t-=dt; d.p.addScaledVector(d.v,dt); if(d.t<=0) deadTorps.splice(i,1); }
   missiles=missiles.filter(m=>m.alive);
 }
+let deadTorps=[];
 // intercept point allowing for the target's acceleration (torpedoes burn all the way in) and for the interceptor's own speed build-up:
 // solve |D(T)| = reach(T), with D(T) the target's offset after T s (position, velocity and acceleration relative to the launching ship's
 // frame, which the interceptor's velocity is measured in) and reach(T) how far the interceptor gets in that frame, accelerating to vmax
@@ -1432,7 +1441,7 @@ function updateTorp(m,dt){
       return null; });
     if(res){ m.alive=false; scene.remove(m.model); if(m.nid&&s===me) netSend({t:'mk',id:m.nid,h:1});
       const before=score; withShip(s,()=>{ impactNotes=[]; impact(res.hit,res.da,TORP,false); });
-      if(m.side==='me'){ torpHits++; popup(m.pos,s.remote?'torpedo hit':'torpedo hit +'+Math.round(score-before),'#ffd27a'); } else { msg('Torpedo hit · '+res.hit.m.name,'#ff5a48',2); shake=Math.max(shake,12); flashA=Math.max(flashA,0.25); }
+      if(m.side==='me'){ torpHits++; } else { shake=Math.max(shake,12); flashA=Math.max(flashA,0.25); }
       return; } }
 }
 
@@ -1446,7 +1455,7 @@ function updateSlugs(dt){
         return best?{hit:{m:best.m,p:[o[0]+da[0]*best.t,o[1]+da[1]*best.t,o[2]+da[2]*best.t],ax:best.ax,sg:best.sg},da}:null; });
       if(res){ sl.life=0; const before=score; withShip(s,()=>{ impactNotes=[]; impact(res.hit,res.da,RAIL,true); });
         const wp=withShip(s,()=>toWorld(res.hit.p));
-        if(sl.side==='me'){ railHits++; popup(wp,s.remote?'railgun hit':'railgun hit +'+Math.round(score-before),'#bfe4ff'); } else { msg('Railgun hit · '+res.hit.m.name,'#ff5a48',2); shake=Math.max(shake,16); flashA=Math.max(flashA,0.2); }
+        if(sl.side==='me'){ railHits++; } else { shake=Math.max(shake,16); flashA=Math.max(flashA,0.2); }
         break; } }
     // a near miss on the player is worth a warning
     if(sl.life>0&&sl.side==='en'&&me&&!me.dead&&!sl.warned&&segPointDist(sl.prev,sl.p,me.group.position)<me.L*1.5){ sl.warned=true; msg('Railgun round · near miss','#ffcf8a',1.2); shake=Math.max(shake,3); }
@@ -1462,7 +1471,7 @@ function onOrbitDrag(dx,dy){ if(mapOpen){ mapView.yaw-=dx*0.008; mapView.pitch=(
 function onOrbitZoom(dy){ if(mapOpen){ mapView.R=clamp(mapView.R*Math.exp(dy*0.0015),1500,900000); mapView.auto=false; return; } orbit.zoom=clamp(orbit.zoom*Math.exp(dy*0.0012),0.45,4); }
 function updateCamera(dt){
   if(camOverride){ camera.position.copy(camOverride.p); camera.up.set(0,1,0); camera.lookAt(camOverride.l); return; }
-  let fov=70;
+  let fov=80;
   if((state==='fly'||state==='dead'||state==='won')&&me){
     const g=me.group, fwd=fwdOf(me,new V3()), up=upOf(me,new V3()), L=me.L;
     if(state==='dead'){ orbitA+=dt*0.15; const R=me.fireball?L*3.4:L*2.2, c=g.position; const tgt=tv.set(c.x+Math.cos(orbitA)*R,c.y+R*0.35,c.z+Math.sin(orbitA)*R);
@@ -1578,21 +1587,25 @@ function updateHUD(dt){
     const on=!sc.behind&&sc.x>0&&sc.x<W&&sc.y>0&&sc.y<H; el.style.display=on&&!underTele?'':'none'; if(!on){ if(s===lockTgt||(!lockTgt&&!s.dead&&!offTgt)) offTgt=sc; continue; }
     const scale=H/(2*Math.tan(camera.fov*Math.PI/360)), rad=Math.max(16,s.L*0.55*scale/Math.max(1,camDist(s.group.position)));
     el.style.left=sc.x+'px'; el.style.top=sc.y+'px'; el.style.width=el.style.height=Math.min(rad*2,H*0.8)+'px';
-    el.className='br'+(s===lockTgt?' lock':'')+(s.dead?' dead':''); el.firstChild.textContent=`${s.def.name.toUpperCase()} · ${(d/1000).toFixed(1)} km${s.dead?' · DESTROYED':blindTo(me,s.group.position)?' · NO TRACK':''}${s===lockTgt&&lockP<1?' · '+Math.round(lockP*100)+'%':''}`; }
+    el.className='br'+(s===lockTgt?' lock':'')+(s.dead?' dead':''); el.firstChild.textContent=s.dead?'':`${s.def.name.toUpperCase()} ${(d/1000).toFixed(1)} km${blindTo(me,s.group.position)?' · NO TRACK':''}${s===lockTgt&&lockP<1?' · '+Math.round(lockP*100)+'%':''}`; }
   for(;i<brPool.length;i++) brPool[i].style.display='none';
   // off-screen arrow toward the locked (or first) hostile
   { const ar=$('arrow'); if(offTgt&&state==='fly'){ let x=offTgt.x-W/2, y=offTgt.y-H/2; if(offTgt.behind){ x=-x; y=-y; } const a=Math.atan2(y,x), r=Math.min(W,H)*0.42; ar.style.display=''; ar.style.left=(W/2+Math.cos(a)*r)+'px'; ar.style.top=(H/2+Math.sin(a)*r)+'px'; ar.style.transform=`rotate(${a}rad)`; } else ar.style.display='none'; }
   // torpedo markers: inbound (red) and own (blue)
-  let j=0; for(const m of missiles){ if(!m.alive||m.kind!=='icpt'||m.side!=='me') continue; const sc=screenOf(m.pos); if(sc.behind) continue; const el=poolEl(tkPool,j++,'tk'); el.style.display=''; el.style.left=sc.x+'px'; el.style.top=sc.y+'px'; el.className='tk icpt'; el.firstChild.textContent='▲'; }
+  let j=0; for(const m of missiles){ if(!m.alive||m.kind!=='icpt'||m.side!=='me') continue; const sc=screenOf(m.pos); if(sc.behind) continue; const el=poolEl(tkPool,j++,'tk'); el.style.display=''; el.style.left=sc.x+'px'; el.style.top=sc.y+'px'; el.className='tk icpt'; el.style.opacity=''; el.firstChild.textContent='▲'; }
+  const labs=[];
   for(const m of missiles){ if(!m.alive||m.kind!=='torp') continue; const d=m.pos.distanceTo(me.group.position); if(m.side==='en'&&blindTo(me,m.pos)) continue;
-    const sc=screenOf(m.pos); if(sc.behind) continue; const el=poolEl(tkPool,j++,'tk'); el.style.display=''; el.style.left=sc.x+'px'; el.style.top=sc.y+'px';
-    el.className='tk'+(m.side==='me'?' mine':''); el.firstChild.textContent=m.side==='me'?`▲ ${(m.tgt?m.pos.distanceTo(m.tgt.group.position)/1000:0).toFixed(0)} km`:`◆ TORP ${(d/1000).toFixed(d<10000?1:0)} km`; }
+    const sc=screenOf(m.pos); if(sc.behind) continue; const el=poolEl(tkPool,j++,'tk'); el.style.display=''; el.style.opacity=''; el.style.left=sc.x+'px'; el.style.top=sc.y+'px';
+    el.className='tk t'+(m.side==='me'?' mine':''); const r=m.side==='me'?(m.tgt?m.pos.distanceTo(m.tgt.group.position):0):d;
+    // torpedoes close together on screen share one label: the count and the nearest range
+    const g=labs.find(q=>q.side===m.side&&Math.hypot(q.x-sc.x,q.y-sc.y)<16); if(g){ g.n++; g.r=Math.min(g.r,r); el.firstChild.textContent=''; g.el.firstChild.textContent='×'+g.n+' '+(g.r/1000).toFixed(g.r<10000?1:0)+' km'; } else { labs.push({side:m.side,x:sc.x,y:sc.y,n:1,r,el}); el.firstChild.textContent=(r/1000).toFixed(r<10000?1:0)+' km'; } }
+  for(const g of deadTorps){ const sc=screenOf(g.p); if(sc.behind) continue; const el=poolEl(tkPool,j++,'tk'); el.style.display=''; el.style.left=sc.x+'px'; el.style.top=sc.y+'px'; el.className='tk t dead'; el.style.opacity=Math.min(1,g.t); el.firstChild.textContent=''; }
   // PDC designations: green tags listing the guns assigned to each target
   const dg=new Map(); for(const t of me.turrets) if(t.kind==='pdc'&&!t.mod.dead&&t.manual&&designationAlive(t.manual)){ const a=dg.get(t.manual)||[]; a.push(t.mod.name.split(' ')[1]); dg.set(t.manual,a); }
-  for(const [d,gs] of dg){ const sc=screenOf(desigPos(d)); if(sc.behind) continue; const el=poolEl(tkPool,j++,'tk'); el.style.display=''; el.style.left=sc.x+'px'; el.style.top=(sc.y+18)+'px'; el.className='tk pdc'; el.firstChild.textContent='PDC '+gs.join(',')+(pdcMode==='auto'?' (auto)':''); }
+  for(const [d,gs] of dg){ const sc=screenOf(desigPos(d)); if(sc.behind) continue; const el=poolEl(tkPool,j++,'tk'); el.style.display=''; el.style.left=sc.x+'px'; el.style.top=(sc.y+18)+'px'; el.className='tk pdc'; el.style.opacity=''; el.firstChild.textContent='PDC '+gs.join(',')+(pdcMode==='auto'?' (auto)':''); }
   for(;j<tkPool.length;j++) tkPool[j].style.display='none';
   const inb=missiles.filter(m=>m.alive&&m.kind==='torp'&&m.side==='en'&&!blindTo(me,m.pos)).length;
-  $('warn').textContent=state!=='fly'?'':inb?`INCOMING TORPEDO${inb>1?'ES ×'+inb:''}`+(me.pdcTracking?' · PDCs ENGAGING':''):'';
+  $('warn').textContent=state!=='fly'?'':inb?`${inb} INBOUND`+(me.pdcTracking?' · PDCs ENGAGING':''):'';
 }
 
 // ================= direction vectors =================
@@ -1634,7 +1647,7 @@ function drawMap(dt){
   if(!mapOpen) return; if(tmap.width!==W||tmap.height!==H){ tmap.width=W; tmap.height=H; }
   const X=tmx, c=me?me.group.position:new V3(); X.clearRect(0,0,W,H); X.fillStyle='rgba(2,6,12,.88)'; X.fillRect(0,0,W,H);
   if(!me) return;
-  const foes=enemies.filter(e=>!e.dead), torps=missiles.filter(m=>m.alive&&m.kind==='torp'&&(m.side==='me'||!blindTo(me,m.pos)));
+  const foes=enemies, torps=missiles.filter(m=>m.alive&&m.kind==='torp'&&(m.side==='me'||!blindTo(me,m.pos)));
   if(mapView.auto){ let far=4000; for(const e of foes) far=Math.max(far,e.group.position.distanceTo(c)); for(const m of torps) far=Math.max(far,m.pos.distanceTo(c)); mapView.R+=(far*1.12-mapView.R)*Math.min(1,dt*3); }
   const R=mapView.R, S=Math.min(W,H)*0.42, cx=W/2, cy=H*0.54, P=p=>mapProj(p,c,R,S,cx,cy), vs=R/2500; // velocity arrows show 1/2500 of the map radius per m/s
   // range rings and bearing lines on the plane through our ship
@@ -1645,20 +1658,27 @@ function drawMap(dt){
   const stalk=(p,col)=>{ const a=P(p), b=P(tv2.set(p.x,c.y,p.z)); X.strokeStyle=col; X.setLineDash([3,3]); X.beginPath(); X.moveTo(a.x,a.y); X.lineTo(b.x,b.y); X.stroke(); X.setLineDash([]); X.fillStyle=col; X.fillRect(b.x-1.5,b.y-1.5,3,3); return a; };
   const vec=(p,v,col)=>{ const a=P(p), b=P(tv3.copy(p).addScaledVector(v,vs)); const dx=b.x-a.x, dy=b.y-a.y, l=Math.hypot(dx,dy); if(l<2) return; X.strokeStyle=col; X.lineWidth=1.5; X.beginPath(); X.moveTo(a.x,a.y); X.lineTo(b.x,b.y); X.stroke();
     const ux=dx/l, uy=dy/l; X.fillStyle=col; X.beginPath(); X.moveTo(b.x,b.y); X.lineTo(b.x-ux*7-uy*3.5,b.y-uy*7+ux*3.5); X.lineTo(b.x-ux*7+uy*3.5,b.y-uy*7-ux*3.5); X.fill(); X.lineWidth=1; };
-  // our ship: icon, velocity (absolute, as the plot is centred on us) and bow direction
-  X.fillStyle='#bfe4ff'; X.beginPath(); X.arc(cx,cy,5,0,TAU); X.fill();
-  { const b=P(tv3.copy(c).addScaledVector(fwdOf(me,new V3()),R*0.06)); X.strokeStyle='rgba(191,228,255,.6)'; X.beginPath(); X.moveTo(cx,cy); X.lineTo(b.x,b.y); X.stroke(); }
+  const cone=(p,f,fill,edge)=>{ const k=R*0.045, u=tv2.copy(Math.abs(f.y)<0.9?UP:XA).cross(f).normalize(), w=new V3().crossVectors(f,u), pts=[P(tv.copy(p).addScaledVector(f,k))];
+    for(let i=0;i<14;i++){ const a=i/14*TAU; pts.push(P(tv.copy(p).addScaledVector(f,-k*0.45).addScaledVector(u,Math.cos(a)*k*0.38).addScaledVector(w,Math.sin(a)*k*0.38))); }
+    pts.sort((a,b)=>a.x-b.x||a.y-b.y); const cr=(o,a,b)=>(a.x-o.x)*(b.y-o.y)-(a.y-o.y)*(b.x-o.x), lo=[], hi=[];
+    for(const q of pts){ while(lo.length>1&&cr(lo[lo.length-2],lo[lo.length-1],q)<=0) lo.pop(); lo.push(q); }
+    for(let i=pts.length-1;i>=0;i--){ const q=pts[i]; while(hi.length>1&&cr(hi[hi.length-2],hi[hi.length-1],q)<=0) hi.pop(); hi.push(q); }
+    const hull=lo.slice(0,-1).concat(hi.slice(0,-1)); X.beginPath(); hull.forEach((q,i)=>i?X.lineTo(q.x,q.y):X.moveTo(q.x,q.y)); X.closePath(); X.fillStyle=fill; X.fill(); X.strokeStyle=edge; X.lineWidth=1; X.stroke(); return P(p); };
+  // our ship: a cone along the bow
+  cone(c,fwdOf(me,new V3()),'rgba(122,190,255,.55)','#bfe4ff');
   mapHits=[];
   const path=(m,col)=>{ const tr=m.trail||[]; if(tr.length<1) return; X.strokeStyle=col; X.lineWidth=1.2; X.beginPath(); tr.forEach((q,i)=>{ const a=P(q.p); if(i) X.lineTo(a.x,a.y); else X.moveTo(a.x,a.y); }); const a=P(m.pos); X.lineTo(a.x,a.y); X.stroke(); X.lineWidth=1; };
   for(const m of torps){ const mine=m.side==='me', col=mine?'rgba(122,200,255,.85)':'rgba(255,90,72,.95)', a=stalk(m.pos,mine?'rgba(122,200,255,.35)':'rgba(255,90,72,.4)');
     path(m,mine?'rgba(122,200,255,.45)':'rgba(255,90,72,.5)'); X.fillStyle=col; X.beginPath(); X.moveTo(a.x,a.y-5); X.lineTo(a.x+4,a.y+3); X.lineTo(a.x-4,a.y+3); X.fill(); }
   for(const m of missiles){ if(!m.alive||m.kind!=='icpt'||m.side!=='me') continue; const a=stalk(m.pos,'rgba(90,230,120,.35)'); path(m,'rgba(90,230,120,.5)'); X.fillStyle='#5ae678'; X.beginPath(); X.moveTo(a.x,a.y-5); X.lineTo(a.x+4,a.y+3); X.lineTo(a.x-4,a.y+3); X.fill(); }
-  for(const e of foes){ const p=e.group.position, blind=blindTo(me,p), a=stalk(p,'rgba(255,120,90,.45)'), d=p.distanceTo(c);
-    X.fillStyle=blind?'rgba(160,160,160,.8)':'#ff6a50'; X.beginPath(); X.moveTo(a.x,a.y-7); X.lineTo(a.x+7,a.y); X.lineTo(a.x,a.y+7); X.lineTo(a.x-7,a.y); X.fill();
+  for(const g of deadTorps){ const a=P(g.p); X.globalAlpha=Math.min(1,g.t); X.fillStyle='#8a8a8a'; X.beginPath(); X.arc(a.x,a.y,2.5,0,TAU); X.fill(); X.globalAlpha=1; }
+  for(const e of foes){ const p=e.group.position, blind=blindTo(me,p), dead=e.dead, a=stalk(p,dead?'rgba(140,140,140,.35)':'rgba(255,120,90,.45)'), d=p.distanceTo(c);
+    cone(p,fwdOf(e,new V3()),dead?'rgba(120,120,120,.45)':blind?'rgba(160,160,160,.5)':'rgba(255,90,70,.55)',dead?'#8a8a8a':blind?'#aaa':'#ff8a70');
+    if(dead) continue;
     if(e===lockTgt){ X.strokeStyle='#ff3a2a'; X.lineWidth=2; X.beginPath(); X.arc(a.x,a.y,13,0,TAU); X.stroke(); X.lineWidth=1; }
-    X.fillStyle='#ffb8a0'; X.fillText(`${e.def.name.toUpperCase()} ${(d/1000).toFixed(d<10000?1:0)} km · ${Math.round(tv.subVectors(e.vel,me.vel).length())} m/s${blind?' · NO TRACK':''}`,a.x+11,a.y-8);
+    X.fillStyle='#ffb8a0'; X.font='10px ui-monospace,Menlo,monospace'; X.fillText(`${e.def.name.toUpperCase()} ${(d/1000).toFixed(d<10000?1:0)} km${blind?' · NO TRACK':''}`,a.x+12,a.y-9);
     mapHits.push({e,x:a.x,y:a.y}); }
-  X.fillStyle='#8fc8ef'; X.font='bold 12px system-ui'; X.fillText(`TACTICAL MAP · rings every ${step/1000} km · lines: missile paths (last 30 s) · right-drag rotate · wheel zoom · click a hostile to lock · M close`,16,H-18);
+  X.fillStyle='rgba(143,200,239,.75)'; X.font='11px system-ui'; X.fillText(`MAP · rings ${step/1000} km · trails 30 s · right-drag rotate · wheel zoom · click to lock · M close`,14,H-14);
 }
 function mapClick(x,y){ if(!mapOpen||state!=='fly'||!me) return false; let best=null, bd=36; for(const h of mapHits){ const d=Math.hypot(h.x-x,h.y-y); if(d<bd){ bd=d; best=h.e; } }
   if(!best) return true; if(!hasSensors(me)||blindTo(me,best.group.position)){ msg('Target in a blind spot: no track','#ffcf8a',1.4); return true; }
@@ -1791,6 +1811,7 @@ function frame(now){
   if(state!=='paused') update(dt);
   updateCamera(state==='paused'?0:dt); sky.position.copy(camera.position); drawTracers();
   renderer.render(scene,camera); renderTele(); updateHUD(dt); drawVectors(); drawMap(dt);
+  shipAudio(state==='paused'?0:dt);
 }
 // ================= LAN 1v1 =================
 // A direct WebRTC link between two browsers on the same network (no server: the two players swap short connection codes).
@@ -1889,7 +1910,7 @@ function netRecv(o){
       for(const m of missiles) if(m.alive&&m.owner===opp&&m.nid&&!seen.has(m.nid)&&simT-(m.netT||0)>0.6){ m.alive=false; if(m.model) scene.remove(m.model); if(m.kind==='torp') boom(m.pos,0.6); }
       break; }
     case 'mk': { const m=missiles.find(x=>x.nid===o.id); if(!m||!m.alive) break; m.alive=false; if(m.model) scene.remove(m.model); boom(m.pos,o.h?1.2:0.8);
-      if(m.kind==='torp'&&m.owner===me){ if(o.h){ torpHits++; popup(m.pos,'torpedo hit','#ffd27a'); } else popup(m.pos,'torpedo shot down','#ff8a70'); } break; }
+      if(m.kind==='torp'&&m.owner===me&&o.h) torpHits++; break; }
     case 'hp': { NET.apply=true; try{ withShip(opp,()=>{ for(const [i,hp,d] of o.h){ const m=opp.mods[i]; if(!m||m.dead) continue;
           if(d){ m.hp=0; destroyModule(m); } else if(hp<m.hp-0.5){ damageModule(m,(m.hp-hp)/(m.dmgMul||1)); if(!m.dead) m.hp=hp; } } }); } finally{ NET.apply=false; }
       opp.integ=o.ig; break; }
@@ -1922,12 +1943,48 @@ function lanEnd(dt){
 }
 $('lanBtn').onclick=()=>lanOpen(); $('lanHostBtn').onclick=()=>{ $('lanTheirs').value=''; lanHost(); }; $('lanJoinBtn').onclick=()=>lanJoinUI(); $('lanStart').onclick=()=>lanHostStart();
 $('lanBack').onclick=()=>{ $('lan').classList.add('hidden'); setState('title'); }; $('lanCopy').onclick=()=>{ $('lanMine').select(); navigator.clipboard&&navigator.clipboard.writeText($('lanMine').value).catch(()=>{}); lanStatus('Code copied','ok'); };
+
+// ================= own-ship sound: PDCs and RCS =================
+// There is no sound in space; like the railguns, these are heard through your own hull. PDC fire is a vibration you feel through the
+// deck more than a noise: a low, fast rattle at the guns' firing rate (each mount fires 80 rounds a second, the mounts slightly out of
+// step, so their buzz beats), muffled by the structure, cutting in and out with each half-second burst. RCS thrusters are a gas hiss
+// with a valve click as they open.
+const SND={pdc:null,rcs:null,lastW:new V3(),rcsLvl:0,clickT:0};
+function buildShipAudio(){
+  const lp=AC.createBiquadFilter(); lp.type='lowpass'; lp.frequency.value=950; lp.Q.value=0.5;
+  const out=AC.createGain(); out.gain.value=0; lp.connect(out); out.connect(master);
+  const n=AC.createBufferSource(); n.buffer=noiseBuf; n.loop=true; const bp=AC.createBiquadFilter(); bp.type='bandpass'; bp.frequency.value=260; bp.Q.value=0.8;
+  const am=AC.createGain(); am.gain.value=0.45; n.connect(bp); bp.connect(am); am.connect(lp);
+  // amplitude modulation at the firing rate gives the noise its rattle
+  const o1=AC.createOscillator(); o1.type='square'; o1.frequency.value=80; const d1=AC.createGain(); d1.gain.value=0.35; o1.connect(d1); d1.connect(am.gain);
+  const o2=AC.createOscillator(); o2.type='square'; o2.frequency.value=76.5; const d2=AC.createGain(); d2.gain.value=0.2; o2.connect(d2); d2.connect(am.gain);
+  // the hull's body: a deep buzz under the rattle
+  const b=AC.createOscillator(); b.type='sawtooth'; b.frequency.value=80; const bl=AC.createBiquadFilter(); bl.type='lowpass'; bl.frequency.value=220; const bg=AC.createGain(); bg.gain.value=0.35; b.connect(bl); bl.connect(bg); bg.connect(lp);
+  n.start(); o1.start(); o2.start(); b.start();
+  const rn=AC.createBufferSource(); rn.buffer=noiseBuf; rn.loop=true; rn.playbackRate.value=0.83; const rh=AC.createBiquadFilter(); rh.type='highpass'; rh.frequency.value=900;
+  const rb=AC.createBiquadFilter(); rb.type='bandpass'; rb.frequency.value=2400; rb.Q.value=0.6; const rg=AC.createGain(); rg.gain.value=0; rn.connect(rh); rh.connect(rb); rb.connect(rg); rg.connect(master); rn.start();
+  SND.pdc={out,o1,o2}; SND.rcs={g:rg,bp:rb};
+}
+function shipAudio(dt){
+  if(!AC||!master||!noiseBuf) return; if(!SND.pdc) buildShipAudio();
+  const t=AC.currentTime, live=!muted&&state==='fly'&&me&&!me.dead;
+  // PDCs: loudness from how many of your mounts are firing right now
+  let n=0; if(live) for(const g of me.turrets) if(g.kind==='pdc'&&!g.mod.dead&&g.netFire!==undefined&&simT-g.netFire<0.03) n++;
+  SND.pdc.out.gain.setTargetAtTime(n?0.16+0.34*Math.sqrt(n/12):0,t,n?0.012:0.035);
+  SND.pdc.o1.frequency.setTargetAtTime(80+rnd(-1.5,1.5),t,0.05); SND.pdc.o2.frequency.setTargetAtTime(76.5+rnd(-1.5,1.5),t,0.05);
+  // RCS: from your ship's angular acceleration (what the thrusters are doing)
+  let lvl=0; if(live&&me.angV&&dt>0){ lvl=clamp(SND.lastW.distanceTo(me.angV)/dt/2.2,0,1); }
+  if(me&&me.angV) SND.lastW.copy(me.angV);
+  if(lvl>0.12&&SND.rcsLvl<0.05&&simT-SND.clickT>0.08){ SND.clickT=simT; noise(0.035,700,0.16,'lowpass'); tone(320,140,0.04,0.05,'square'); }
+  SND.rcsLvl+= (lvl-SND.rcsLvl)*Math.min(1,dt*25);
+  SND.rcs.g.gain.setTargetAtTime(SND.rcsLvl>0.03?0.05+0.13*SND.rcsLvl:0,t,0.03); SND.rcs.bp.frequency.setTargetAtTime(2000+1400*SND.rcsLvl,t,0.05);
+}
 // title: a hostile cruiser drifting in the dark
 enemies=[spawnShip(LEVELS[3],new V3(0,0,0),new Q().setFromAxisAngle(UP,0.6),new V3(0,0,0))];
 $('loading').remove(); setState('title');
 requestAnimationFrame(frame);
 window.__tbc={get state(){return state;},get me(){return me;},get enemies(){return enemies;},get missiles(){return missiles;},get slugs(){return slugs;},get lock(){return {t:lockTgt,p:lockP};},
-  startGame,cycleLock,launchTorp,fireRails,keys,setLock:i=>{ lockTgt=enemies[i]; lockP=1; },dbg:()=>({setCam:(p,l)=>{ camOverride=p?{p,l}:null; },camPos,camera,setState,withShip,impact,leadPoint,killShip:(s,r)=>withShip(s,()=>killShip(r)),killCrew:(s,n)=>withShip(s,()=>{ let k=0; for(const m of s.mods) if(m.kind==='crew'&&!m.dead&&k<n){ damageModule(m,99); k++; } }),enemyTorp:(i,dist)=>{ const e=enemies[i], d=new V3().subVectors(e.group.position,me.group.position).normalize(); const pos=me.group.position.clone().addScaledVector(d,dist); return spawnTorp(e,me,pos,d.clone().negate()); },nextWave,setWave:w=>{ wave=w; startWave(); },railHits:()=>railHits,mapHits:()=>mapHits,predictTorp,simT:()=>simT,sensed,blindAt,killMyMod:id=>withShip(me,()=>damageModule(modById(me,id),9999)),enemyRailShots:()=>enemyRailShots,killSensor:(id='sensor')=>withShip(me,()=>damageModule(modById(me,id),999)),scene,torpHits:()=>torpHits,stats:()=>({bullets:bullets.length,mine:bullets.filter(b=>b.side==='me').length,pdcShipHits,fired})})};
+  startGame,cycleLock,launchTorp,fireRails,keys,setLock:i=>{ lockTgt=enemies[i]; lockP=1; },dbg:()=>({snd:()=>({pdc:SND.pdc&&SND.pdc.out.gain.value,rcs:SND.rcs&&SND.rcs.g.gain.value,lvl:SND.rcsLvl,ac:AC&&AC.state}),setCam:(p,l)=>{ camOverride=p?{p,l}:null; },camPos,camera,setState,withShip,impact,leadPoint,killShip:(s,r)=>withShip(s,()=>killShip(r)),killCrew:(s,n)=>withShip(s,()=>{ let k=0; for(const m of s.mods) if(m.kind==='crew'&&!m.dead&&k<n){ damageModule(m,99); k++; } }),enemyTorp:(i,dist)=>{ const e=enemies[i], d=new V3().subVectors(e.group.position,me.group.position).normalize(); const pos=me.group.position.clone().addScaledVector(d,dist); return spawnTorp(e,me,pos,d.clone().negate()); },nextWave,setWave:w=>{ wave=w; startWave(); },railHits:()=>railHits,mapHits:()=>mapHits,predictTorp,simT:()=>simT,sensed,blindAt,killMyMod:id=>withShip(me,()=>damageModule(modById(me,id),9999)),enemyRailShots:()=>enemyRailShots,killSensor:(id='sensor')=>withShip(me,()=>damageModule(modById(me,id),999)),scene,torpHits:()=>torpHits,stats:()=>({bullets:bullets.length,mine:bullets.filter(b=>b.side==='me').length,pdcShipHits,fired})})};
 }
 </script>
 </body>
