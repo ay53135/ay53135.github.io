@@ -77,6 +77,10 @@
   button.go.alt{background:#163a5a} button.go.alt:hover{background:#1f5080} button.go.small{padding:7px 18px;font-size:13px}
   #lan{max-height:92vh;overflow-y:auto}
   #lan textarea{width:100%;box-sizing:border-box;background:#06101a;color:#bfe4ff;border:1px solid #2a6a9a;border-radius:6px;font:11px ui-monospace,Menlo,monospace;padding:8px;resize:vertical;word-break:break-all}
+  #lan .bigcode{font:800 44px/1.1 ui-monospace,Menlo,Consolas,monospace;letter-spacing:.28em;color:#fff;margin:4px 0 2px;user-select:all;-webkit-user-select:all}
+  #lan .codein{pointer-events:auto;width:7.2em;text-align:center;text-transform:uppercase;font:800 30px/1.2 ui-monospace,Menlo,Consolas,monospace;letter-spacing:.22em;background:#06101a;color:#fff;border:1px solid #2a6a9a;border-radius:6px;padding:6px 8px;vertical-align:middle}
+  #lanCodeBox .lab{justify-content:center;text-align:center}
+  #lan .fine{font-size:12px;color:#8aa0b4} #lan a{color:#7ac8ff}
   #lan .lab{font-size:12px;color:#7ac8ff;text-align:left;margin:10px 0 3px} #lan .step{color:#bfe4ff} #lanStatus{min-height:1.2em;font-weight:600} #lan .ok{color:#7ae08a} #lan .wait{color:#ffcf8a} #lan .bad{color:#ff7a6a}
   #title{max-height:94vh;overflow-y:auto;padding:16px 24px}
   #title .keys{grid-template-columns:auto auto auto auto;gap:4px 12px;font-size:12.5px}
@@ -148,18 +152,27 @@
       <b><kbd>P</kbd> &nbsp;<kbd>N</kbd></b><span>pause, mute</span>
     </div>
     <label class="opt"><input type="checkbox" id="invPitch"> Inverted pitch (W noses down)</label><br>
-    <button class="go" id="startBtn">TAKE COMMAND</button> <button class="go alt" id="lanBtn">LAN 1v1</button>
+    <button class="go" id="startBtn">TAKE COMMAND</button> <button class="go alt" id="lanBtn">1v1 DUEL</button>
   </div>
   <div class="panel hidden" id="lan">
-    <h2>LAN 1v1 duel</h2>
-    <p>Two players, two devices on the same network, destroyer against destroyer from 200 km. One player hosts, the other joins; you swap two short codes (by chat, message, anything) and the devices then link up directly.</p>
-    <p class="bad hidden" id="lanNoRTC">This page viewer switches off WebRTC, so the direct link cannot work here. Save the game as an .html file and open it straight in Chrome, Edge or Firefox on each device (or serve it from a normal website, for example GitHub Pages), then choose LAN 1v1 again.</p>
-    <div id="lanBtns"><button class="go" id="lanHostBtn">HOST</button> <button class="go" id="lanJoinBtn">JOIN</button></div>
-    <p id="lanStep" class="step"></p>
-    <div id="lanTheirsBox" class="hidden"><textarea id="lanTheirs" rows="3" spellcheck="false"></textarea><br><button class="go small" id="lanGo">CONNECT</button></div>
-    <div id="lanMineBox" class="hidden"><div class="lab">Your code</div><textarea id="lanMine" rows="3" readonly spellcheck="false"></textarea><br><button class="go small" id="lanCopy">COPY</button></div>
+    <h2>1v1 duel</h2>
+    <p>Destroyer against destroyer from 200 km, on two devices: on the same network or across the internet. One player hosts and gets a short code; the other types it in.</p>
+    <p class="bad hidden" id="lanNoRTC">This page viewer switches off WebRTC, so the direct link cannot work here. Play from the game's website (or save it as an .html file and open it straight in Chrome, Edge or Firefox) on each device, then choose 1v1 DUEL again.</p>
+    <div id="lanQuick">
+      <div><button class="go" id="lanQHost">HOST</button> <button class="go" id="lanQJoin">JOIN</button></div>
+      <div id="lanCodeBox" class="hidden"><div class="lab">Your code · tell the other player</div><div id="lanCode" class="bigcode">·····</div></div>
+      <div id="lanJoinBox" class="hidden"><input id="lanCodeIn" class="codein" maxlength="5" placeholder="CODE" autocomplete="off" spellcheck="false"> <button class="go small" id="lanQGo">CONNECT</button></div>
+    </div>
     <p id="lanStatus"></p>
-    <button class="go hidden" id="lanStart">START DUEL</button><br>
+    <button class="go hidden" id="lanStart">START DUEL</button>
+    <p class="fine"><a href="#" id="lanManualT">No internet? Use long codes instead (same network only)</a></p>
+    <div id="lanManual" class="hidden">
+      <p class="fine">Long codes need no server: the devices swap their full connection details by copy and paste.</p>
+      <div id="lanBtns"><button class="go small alt" id="lanHostBtn">HOST</button> <button class="go small alt" id="lanJoinBtn">JOIN</button></div>
+      <p id="lanStep" class="step"></p>
+      <div id="lanTheirsBox" class="hidden"><textarea id="lanTheirs" rows="3" spellcheck="false"></textarea><br><button class="go small" id="lanGo">CONNECT</button></div>
+      <div id="lanMineBox" class="hidden"><div class="lab">Your code</div><textarea id="lanMine" rows="3" readonly spellcheck="false"></textarea><br><button class="go small" id="lanCopy">COPY</button></div>
+    </div>
     <button class="go small alt" id="lanBack">BACK</button>
   </div>
   <div class="panel hidden" id="clear">
@@ -1583,7 +1596,7 @@ function updateHUD(dt){
   for(let i=pops.length-1;i>=0;i--){ const p=pops[i]; p.t-=dt; if(p.t<=0){ p.el.remove(); pops.splice(i,1); continue; } const s=screenOf(p.p); p.el.style.display=s.behind?'none':''; p.el.style.left=s.x+'px'; p.el.style.top=s.y+'px'; p.el.style.opacity=Math.min(1,p.t*1.5); }
   if(!show||!me) return;
   $('score').textContent=Math.floor(score).toLocaleString();
-  const alive=enemies.filter(e=>!e.dead); $('tgt').textContent=NET.lan?`LAN DUEL · ${NET.on?'link '+Math.round(NET.rtt)+' ms':'LINK LOST'}`:`ENGAGEMENT ${wave+1} · ${alive.length} HOSTILE${alive.length===1?'':'S'} · BEST ${Math.max(best,Math.floor(score)).toLocaleString()}`;
+  const alive=enemies.filter(e=>!e.dead); $('tgt').textContent=NET.lan?`DUEL · ${NET.on?'link '+Math.round(NET.rtt)+' ms':'LINK LOST'}`:`ENGAGEMENT ${wave+1} · ${alive.length} HOSTILE${alive.length===1?'':'S'} · BEST ${Math.max(best,Math.floor(score)).toLocaleString()}`;
   $('tr').classList.toggle('hidden',!lockTgt); panelT-=dt; if(panelT<=0){ panelT=0.2; updateTargetPanel(); updateOwnPanel(); }
   $('spd').textContent=Math.round(me.vel.length())+' m/s'+(lockTgt?' · closing '+Math.round(-tv.subVectors(lockTgt.vel,me.vel).dot(tv2.subVectors(lockTgt.group.position,me.group.position).normalize())):'');
   $('drv').textContent=me.coreDumped?'CORE DUMPED · thrusters only':hasDrive(me)?(me.gNow||0).toFixed(1)+' g · throttle '+Math.round((me.throttle||0)*100)+'%'+(me.retro?' · retro':''):'OFFLINE'; $('drvBar').style.width=(me.gNow||0)/12*100+'%';
@@ -1765,7 +1778,7 @@ function lockNearMouse(){
 function onKey(code){
   if(code==='KeyN'){ muted=!muted; msg(muted?'Muted':'Sound on','#bfe4ff',1); return; }
   if(code==='KeyM'&&(state==='fly'||state==='dead')){ toggleMap(); return; }
-  if(code==='KeyP'||code==='Escape'){ if(NET.lan){ msg('No pause in a LAN duel','#bfe4ff',1.2); return; } togglePause(); return; }
+  if(code==='KeyP'||code==='Escape'){ if(NET.lan){ msg('No pause in a duel','#bfe4ff',1.2); return; } togglePause(); return; }
   if(code==='KeyI'){ setInvPitch(!invPitch); msg('Pitch: '+(invPitch?'inverted (W noses down)':'normal (W noses up)'),'#bfe4ff',1.4); return; }
   if(state==='title'&&(code==='Enter'||code==='Space')){ startGame(); return; }
   if(state==='clear'&&(code==='Enter'||code==='Space')){ if(NET.lan) lanRematch(); else nextWave(); return; }
@@ -1861,12 +1874,12 @@ function netGathered(pc){ return new Promise(res=>{ if(pc.iceGatheringState==='c
 function lanStatus(t,c){ const e=$('lanStatus'); e.textContent=t; e.className=c||''; }
 function netMakePC(){ if(!HAS_RTC) throw new Error('WebRTC is switched off in this page viewer'); netClose(); const pc=new RTC({iceServers:[]}); NET.pc=pc;
   pc.onconnectionstatechange=()=>{ if(pc.connectionState==='failed') lanStatus('Connection failed: are both devices on the same network?','bad'); }; return pc; }
-function netClose(){ try{ NET.ev&&NET.ev.close(); NET.st&&NET.st.close(); NET.pc&&NET.pc.close(); }catch(_){} NET.pc=NET.ev=NET.st=null; NET.on=false; }
+function netClose(){ try{ NET.ev&&NET.ev.close(); NET.st&&NET.st.close(); NET.pc&&NET.pc.close(); NET.peer&&NET.peer.destroy(); }catch(_){} NET.pc=NET.ev=NET.st=NET.peer=null; NET.guest=null; NET.on=false; }
 // two channels: events (reliable, in order) and the 30 Hz ship state (unreliable: a late state is worthless)
 function netWire(c){ if(c.label==='st') NET.st=c; else NET.ev=c;
   c.onmessage=e=>{ try{ netRecv(JSON.parse(e.data)); }catch(err){ console.error(err); } };
   c.onopen=()=>{ if(NET.ev&&NET.ev.readyState==='open'&&NET.st&&NET.st.readyState==='open'){ NET.on=true; lanConnected(); } };
-  c.onclose=()=>{ if(!NET.on) return; NET.on=false; msg('LAN link lost','#ff9a4a',4); if(!$('lan').classList.contains('hidden')) lanStatus('Link closed','bad'); }; }
+  c.onclose=()=>{ if(!NET.on) return; NET.on=false; msg('Duel link lost','#ff9a4a',4); if(!$('lan').classList.contains('hidden')) lanStatus('Link closed','bad'); }; }
 function netSend(o,ch){ const c=ch||NET.ev; if(NET.on&&c&&c.readyState==='open'){ try{ c.send(JSON.stringify(o)); }catch(_){} } }
 async function lanHost(){ try{ const pc=netMakePC(); netWire(pc.createDataChannel('ev')); netWire(pc.createDataChannel('st',{ordered:false,maxRetransmits:0}));
     lanStatus('Making your code…','wait'); await pc.setLocalDescription(await pc.createOffer()); await netGathered(pc); NET.host=true;
@@ -1879,11 +1892,42 @@ function lanJoinUI(){ netClose(); NET.host=false; $('lanStep').innerHTML='<b>1.<
 async function lanJoin(){ try{ const pc=netMakePC(); NET.host=false; pc.ondatachannel=e=>netWire(e.channel); await pc.setRemoteDescription(await netUnpack($('lanTheirs').value));
     lanStatus('Making your reply…','wait'); await pc.setLocalDescription(await pc.createAnswer()); await netGathered(pc);
     $('lanMine').value=await netPack(pc.localDescription); $('lanMineBox').classList.remove('hidden'); lanStatus('Send the reply code to the host · waiting for the link','wait'); }catch(e){ lanStatus('Error: '+e.message,'bad'); } }
-function lanConnected(){ lanStatus(NET.host?'Connected · press START DUEL':'Connected · waiting for the host to start','ok'); $('lanStart').classList.toggle('hidden',!NET.host); netSend({t:'hi'}); }
-function lanOpen(){ setState('lan'); $('lan').classList.remove('hidden'); $('lanNoRTC').classList.toggle('hidden',HAS_RTC); $('lanBtns').classList.toggle('hidden',!HAS_RTC);
-  if(!NET.on){ $('lanMineBox').classList.add('hidden'); $('lanTheirsBox').classList.add('hidden'); $('lanStart').classList.add('hidden'); $('lanStep').textContent=''; lanStatus(HAS_RTC?'Both players: open this game on devices on the same network. One hosts, the other joins.':'',''); } }
+
+// ---- short codes: a free public matchmaking server (PeerJS) introduces the two devices under a 5-character code, then the game
+// data flows directly between them (or through PeerJS's relay when a direct path is impossible). The long codes below need no
+// server at all, but only work on the same network.
+const PJ_URLS=['https://cdn.jsdelivr.net/npm/peerjs@1.5.5/dist/peerjs.min.js','https://unpkg.com/peerjs@1.5.5/dist/peerjs.min.js'], PJ_PREFIX='tbcmd-', CODE_ABC='ABCDEFGHJKMNPQRSTUVWXYZ23456789';
+let pjLoad=null;
+function loadPeerJS(){ if(window.Peer) return Promise.resolve(); if(pjLoad) return pjLoad;
+  return pjLoad=new Promise((res,rej)=>{ let i=0; const next=()=>{ if(i>=PJ_URLS.length){ pjLoad=null; rej(new Error('could not load the matchmaking library: are you online? (or use long codes)')); return; }
+    const sc=document.createElement('script'); sc.src=PJ_URLS[i++]; sc.onload=()=>window.Peer?res():next(); sc.onerror=()=>{ sc.remove(); next(); }; document.head.appendChild(sc); }; next(); }); }
+function newCode(){ let c=''; for(let i=0;i<5;i++) c+=CODE_ABC[Math.floor(Math.random()*CODE_ABC.length)]; return c; }
+function pjOpts(){ return Object.assign({debug:0},window.__pjCfg||{}); } // __pjCfg: tests point this at a local server
+function pjErr(e){ const t=e&&e.type; return t==='peer-unavailable'?'No game with that code: check it, or ask the host for a new one':t==='network'||t==='server-error'||t==='socket-error'||t==='socket-closed'?'Cannot reach the matchmaking server: are you online? (or use long codes)':t==='browser-incompatible'?'This browser cannot make direct links':(e&&e.message)||'connection error'; }
+// a PeerJS connection behind the same interface as an RTCDataChannel, so the rest of the netcode does not care which it is
+function pjWrap(conn){ const c={label:conn.label,get readyState(){ return conn.open?'open':'closed'; },send:x=>conn.send(x),close:()=>conn.close(),onmessage:null,onopen:null,onclose:null};
+  conn.on('data',d=>c.onmessage&&c.onmessage({data:d})); conn.on('open',()=>c.onopen&&c.onopen()); conn.on('close',()=>c.onclose&&c.onclose()); conn.on('error',()=>{}); return c; }
+async function lanQuickHost(){ if(!HAS_RTC) return; try{ netClose(); NET.host=true; $('lanJoinBox').classList.add('hidden'); $('lanStart').classList.add('hidden'); lanStatus('Getting a code…','wait'); await loadPeerJS(); let tries=0;
+    const start=()=>{ const code=newCode(), peer=new Peer(PJ_PREFIX+code.toLowerCase(),pjOpts()); NET.peer=peer;
+      peer.on('open',()=>{ if(NET.peer!==peer) return; $('lanCode').textContent=code; $('lanCodeBox').classList.remove('hidden'); lanStatus('Waiting for the other player to enter the code…','wait'); });
+      peer.on('connection',conn=>{ if(NET.peer!==peer) return; if(NET.guest&&conn.peer!==NET.guest){ conn.close(); return; } NET.guest=conn.peer; netWire(pjWrap(conn)); });
+      peer.on('error',e=>{ if(NET.peer!==peer) return; if(e.type==='unavailable-id'&&tries++<5){ peer.destroy(); start(); } else if(!NET.on) lanStatus('Error: '+pjErr(e),'bad'); }); };
+    start(); }catch(e){ lanStatus('Error: '+e.message,'bad'); } }
+function lanQuickJoinUI(){ netClose(); NET.host=false; $('lanCodeBox').classList.add('hidden'); $('lanStart').classList.add('hidden'); $('lanJoinBox').classList.remove('hidden'); $('lanCodeIn').value=''; $('lanCodeIn').focus(); lanStatus('Type the host\'s code','wait'); }
+async function lanQuickJoin(){ const code=$('lanCodeIn').value.toUpperCase().replace(/[^A-Z0-9]/g,'').replace(/O/g,'0').replace(/[IL]/g,'1');
+  if(code.length!==5||[...code].some(ch=>!CODE_ABC.includes(ch))){ lanStatus('A code is 5 letters and numbers, like K7Q2M','bad'); return; }
+  try{ netClose(); NET.host=false; lanStatus('Connecting…','wait'); await loadPeerJS(); const peer=new Peer(pjOpts()); NET.peer=peer;
+    peer.on('open',()=>{ if(NET.peer!==peer) return; const id=PJ_PREFIX+code.toLowerCase();
+      netWire(pjWrap(peer.connect(id,{label:'ev',reliable:true,serialization:'raw'}))); netWire(pjWrap(peer.connect(id,{label:'st',reliable:false,serialization:'raw'}))); });
+    peer.on('error',e=>{ if(NET.peer!==peer||NET.on) return; lanStatus('Error: '+pjErr(e),'bad'); });
+    setTimeout(()=>{ if(NET.peer===peer&&!NET.on&&/Connecting/.test($('lanStatus').textContent)) lanStatus('Still connecting… if this never finishes, the networks may block direct links: try long codes on the same network','wait'); },12000);
+  }catch(e){ lanStatus('Error: '+e.message,'bad'); } }
+function lanConnected(){ if(NET.peer){ try{ NET.peer.disconnect(); }catch(_){} } // the link is direct now; free the code on the matchmaking server
+  lanStatus(NET.host?'Connected · press START DUEL':'Connected · waiting for the host to start','ok'); $('lanStart').classList.toggle('hidden',!NET.host); netSend({t:'hi'}); }
+function lanOpen(){ setState('lan'); $('lan').classList.remove('hidden'); $('lanNoRTC').classList.toggle('hidden',HAS_RTC); for(const id of ['lanQuick','lanManualT']) $(id).classList.toggle('hidden',!HAS_RTC);
+  if(!NET.on){ for(const id of ['lanMineBox','lanTheirsBox','lanStart','lanCodeBox','lanJoinBox','lanManual']) $(id).classList.add('hidden'); $('lanStep').textContent=''; lanStatus(HAS_RTC?'One player hosts and gets a short code; the other joins with it.':'',''); } }
 function lanHostStart(){ if(!NET.on||!NET.host) return; const seeds=[(Math.random()*1e9)|0,(Math.random()*1e9)|0]; netSend({t:'start',s:seeds}); startLan(seeds); }
-function lanRematch(){ if(!NET.on){ msg('No LAN link','#ff9a4a',2); return; } if(NET.host) lanHostStart(); else { netSend({t:'rq'}); msg('Rematch requested · waiting for the host','#bfe4ff',3); } }
+function lanRematch(){ if(!NET.on){ msg('No duel link','#ff9a4a',2); return; } if(NET.host) lanHostStart(); else { netSend({t:'rq'}); msg('Rematch requested · waiting for the host','#bfe4ff',3); } }
 // ship construction draws on Math.random (window lights, crew layout, turret timings): seed it so both machines build identical ships,
 // with the same compartments in the same order, which is how damage is reported across the link
 function seeded(seed,fn){ const R=Math.random; let a=seed>>>0; Math.random=()=>{ a=(a+0x6D2B79F5)>>>0; let t=a; t=Math.imul(t^(t>>>15),t|1); t^=t+Math.imul(t^(t>>>7),t|61); return ((t^(t>>>14))>>>0)/4294967296; };
@@ -1902,7 +1946,7 @@ function startLan(seeds){
   wave=0; score=0; kills=0; torpsFired=railsFired=railHits=torpHits=0; lockTgt=null; lockP=0; impactNotes=[]; pdcMode='auto';
   $('lan').classList.add('hidden'); setState('fly'); camMode='chase'; deadT=0; clearT=-1; orbit.yaw=orbit.pitch=0; orbit.zoom=1;
   camPos.copy(me.group.position).add(new V3(-me.L*2,me.L*0.6,0));
-  msg('LAN DUEL · '+me.name+' vs '+opp.name,'#bfe4ff',4); msg('The enemy is 200 km ahead · press T to lock','#7ac8ff',4);
+  msg('DUEL · '+me.name+' vs '+opp.name,'#bfe4ff',4); msg('The enemy is 200 km ahead · press T to lock','#7ac8ff',4);
 }
 const v3a=a=>new V3(a[0],a[1],a[2]), r1=x=>Math.round(x*10)/10, r3=x=>Math.round(x*1000)/1000, va=(v,f=r1)=>[f(v.x),f(v.y),f(v.z)];
 function netId(){ return (NET.host?'h':'c')+(++NET.nid); }
@@ -1973,6 +2017,9 @@ function lanEnd(dt){
     $('clStats').innerHTML=`<span>Hull remaining</span><span>${hull}%</span><span>Railgun hits</span><span>${railHits} / ${railsFired} fired</span><span>Torpedo hits</span><span>${torpHits} / ${torpsFired} launched</span><span>Cause</span><span>${opp.killReason||''}</span>`;
     $('nextBtn').textContent=NET.host?'REMATCH':'ASK FOR REMATCH'; } }
 }
+$('lanQHost').onclick=()=>lanQuickHost(); $('lanQJoin').onclick=()=>lanQuickJoinUI(); $('lanQGo').onclick=()=>lanQuickJoin(); $('lanCodeIn').onkeydown=e=>{ e.stopPropagation(); if(e.key==='Enter') lanQuickJoin(); };
+for(const id of ['lanTheirs','lanMine']) $(id).onkeydown=e=>e.stopPropagation();
+$('lanManualT').onclick=e=>{ e.preventDefault(); $('lanManual').classList.toggle('hidden'); };
 $('lanBtn').onclick=()=>lanOpen(); $('lanHostBtn').onclick=()=>{ $('lanTheirs').value=''; lanHost(); }; $('lanJoinBtn').onclick=()=>lanJoinUI(); $('lanStart').onclick=()=>lanHostStart();
 $('lanBack').onclick=()=>{ $('lan').classList.add('hidden'); setState('title'); }; $('lanCopy').onclick=()=>{ $('lanMine').select(); navigator.clipboard&&navigator.clipboard.writeText($('lanMine').value).catch(()=>{}); lanStatus('Code copied','ok'); };
 
