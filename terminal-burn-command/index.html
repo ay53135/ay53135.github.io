@@ -1415,7 +1415,7 @@ function updateInterceptor(m,dt){
     for(let i=0;i<50;i++){ tv.set(rnd(-1,1),rnd(-1,1),rnd(-1,1)).normalize().multiplyScalar(rnd(60,160)); fx.spawn(m.pos.x,m.pos.y,m.pos.z,tv.x,tv.y,tv.z,rnd(0.15,0.35),rnd(0.3,0.7),0.05,[1,0.85,0.55,1],[1,0.4,0.1,0],0.7); }
     if(!m.vis) for(const th of missiles){ if(!th.alive||th.side===m.side||th.kind!=='torp') continue; const r=sweptMin(m.pos,m.pos,th.prevPos,th.pos); if(r<45) hitMissile(th,r<15?3:1,m.side); } }
 }
-const JINK_G=16, _jk1=new V3(), _jk2=new V3();
+const JINK={g:45,T:1.6,r:25000,stop:0.3}, _jk1=new V3(), _jk2=new V3();
 function jinkRand(id,k){ let h=2166136261; const str=id+':'+k; for(let i=0;i<str.length;i++){ h^=str.charCodeAt(i); h=Math.imul(h,16777619); } h^=h>>>13; h=Math.imul(h,0x5bd1e995); h^=h>>>15; return (h>>>0)/4294967296; }
 function updateTorp(m,dt){
   const tgt=m.tgt, dec=m.decoy, guided=!m.lost&&(dec||tgt&&!tgt.dead&&(m.side==='en'?(!m.pl||(!m.owner.dead&&hasSensors(m.owner))):(me&&!me.dead&&hasSensors(me))));
@@ -1426,12 +1426,12 @@ function updateTorp(m,dt){
     const rel=tp.sub(m.pos), relv=tv3.subVectors(tvel,m.vel), dist=rel.length(); const los=tv2.copy(rel).divideScalar(Math.max(dist,1));
     const close=Math.max(80,-rel.dot(relv)/Math.max(dist,1)), tgo=Math.max(0.05,dist/close);
     const zem=rel.clone().addScaledVector(relv,tgo), acc=zem.multiplyScalar(3/(tgo*tgo)); acc.addScaledVector(los,-acc.dot(los));
-    // in a LAN duel torpedoes jink on the way in: a hard sideways dodge (16 g) that changes direction every 0.7 s, so the defending
-    // PDCs' prediction is never quite right; the pattern comes from the torpedo's id and flight time, so both machines fly the same one.
-    // It stops in the last 1.5 s, when the homing has to take the torpedo onto the hull.
-    m.ft=(m.ft||0)+dt;
-    if(NET.lan&&!dec&&m.nid&&dist<25000&&tgo>1.5){ const k=Math.floor(m.ft/0.7), th=jinkRand(m.nid,k)*TAU, u=_jk1.crossVectors(los,Math.abs(los.y)<0.9?UP:XA).normalize(), w=_jk2.crossVectors(los,u);
-      acc.addScaledVector(u,Math.cos(th)*JINK_G*9.81).addScaledVector(w,Math.sin(th)*JINK_G*9.81); }
+    // in a LAN duel torpedoes jink on the way in: hard 45 g sideways dodges, each held 1.6 s (about a PDC round's flight time, so
+    // the torpedo is well off its predicted path by the time the rounds arrive) and each roughly opposite the last, a little off-line; the pattern comes from the
+    // torpedo's id and flight time, so both machines fly the same one. It stops in the last moments, when homing takes it onto the hull.
+    m.ft=(m.ft||0)+dt; const JK=JINK;
+    if(NET.lan&&!dec&&m.nid&&dist<JK.r&&tgo>JK.stop){ const k=Math.floor(m.ft/JK.T), th=jinkRand(m.nid,0)*TAU+k*Math.PI+(jinkRand(m.nid,k)-0.5)*1.6, u=_jk1.crossVectors(los,Math.abs(los.y)<0.9?UP:XA).normalize(), w=_jk2.crossVectors(los,u);
+      acc.addScaledVector(u,Math.cos(th)*JK.g*9.81).addScaledVector(w,Math.sin(th)*JK.g*9.81); }
     const am=acc.length(), AM=(m.side==='en'&&!m.pl?ENEMY_TORP_LAT:TORP_LAT)*9.81; if(am>AM) acc.multiplyScalar(AM/am);
     // steering draws on a small separate reserve; once it is spent the torpedo can no longer correct its course
     if(m.latDv>0) m.latDv-=acc.length()*dt; else acc.set(0,0,0);
@@ -1664,7 +1664,7 @@ function drawVectors(){
 const tmap=$('tmap'), tmx=tmap.getContext('2d'); let mapOpen=false; const mapView={yaw:0.5,pitch:0.6,R:20000,auto:true}; let mapHits=[];
 function toggleMap(){ mapOpen=!mapOpen; tmap.classList.toggle('hidden',!mapOpen); $('hud').classList.toggle('mapOn',mapOpen); if(mapOpen) mapView.auto=true; msg(mapOpen?'Tactical map · click a hostile to lock · M closes':'Map closed','#bfe4ff',1.4); }
 function mapProj(p,c,R,S,cx,cy){ const x=(p.x-c.x)/R, y=(p.y-c.y)/R, z=(p.z-c.z)/R, a=mapView.yaw, b=mapView.pitch;
-  const x1=x*Math.cos(a)-z*Math.sin(a), z1=x*Math.sin(a)+z*Math.cos(a), y2=y*Math.cos(b)+z1*Math.sin(b), z2=-y*Math.sin(b)+z1*Math.cos(b), f=1/(1+z2*0.22);
+  const x1=x*Math.cos(a)-z*Math.sin(a), z1=x*Math.sin(a)+z*Math.cos(a), y2=y*Math.cos(b)-z1*Math.sin(b), z2=-(y*Math.sin(b)+z1*Math.cos(b)), f=1/(1+z2*0.22); /* right-handed: z toward the viewer (the old version mirrored the map) */
   return {x:cx+x1*S*f,y:cy-y2*S*f,f}; }
 function niceStep(R){ const steps=[500,1000,2000,5000,10000,20000,50000,100000,200000,500000]; for(const s of steps) if(R/s<=4.5) return s; return 1e6; }
 function drawMap(dt){
