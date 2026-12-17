@@ -40,6 +40,9 @@
   .tk.mine{color:#7ac8ff}
   .tk.t{transform:translate(-3px,-50%);padding-left:9px;line-height:1}
   .tk.t::before{content:'';position:absolute;left:0;top:50%;width:6px;height:6px;margin-top:-3px;border-radius:50%;background:currentColor;box-shadow:0 0 4px currentColor}
+  .tk.slug{color:#ff8ad0}
+  .tk.slug.mine{color:#c4ccff}
+  .tk.slug::before{width:4px;height:4px;margin-top:-2px}
   .tk.dead{color:#8a8a8a}
   .tk.fooled{color:#c9a070;opacity:.7}
   .tk.cmk{color:#fff6dc}
@@ -932,7 +935,7 @@ function setInvPitch(v){ invPitch=v; try{ localStorage.setItem('tbc_invpitch',v?
 const camPos=new V3(0,200,600), camLook=new V3(), camUp=new V3(0,1,0); let orbitA=0;
 const MUN={nuke:{radius:190,dmg:950}};
 const RAIL={pen:999,dmg:210,radius:10}, TORP={pen:46,dmg:170,radius:26};
-const TORP_DV=Infinity, TORP_LATDV_MINE=Infinity, TORP_LATDV_AI=Infinity, /* torpedoes burn for their whole flight */ RAIL_V=1199170, /* 0.4% of light speed */ TORP_G=12, MY_TORP_G=25, TORP_LAT=60, ENEMY_TORP_LAT=25, LOCK_RANGE=600000, LOCK_TIME=0, RAIL_RELOAD=1.5;
+const TORP_DV=Infinity, TORP_LATDV_MINE=Infinity, TORP_LATDV_AI=Infinity, /* torpedoes burn for their whole flight */ RAIL_V=40000, /* 40 km/s: about 5 s to cross a 200 km duel */ RAIL_LIFE=12, /* s: rounds fly out to ~480 km */ TORP_G=12, MY_TORP_G=25, TORP_LAT=60, ENEMY_TORP_LAT=25, LOCK_RANGE=600000, LOCK_TIME=0, RAIL_RELOAD=1.5;
 const PLAYER_DEF={noRad:true,name:'Destroyer',style:'destroyer',L:200,pdc:12,flak:0,mis:2,rail:2,turn:0.95,smart:0.5,acc:0.005,slew:2.8,lag:0.12,player:true};
 const WAVES=[[0],[1],[0,0],[2],[1,2],[3],[2,2],[4],[3,1],[4,2]];
 function waveShips(i){ if(i<WAVES.length) return WAVES[i]; const n=2+Math.min(3,(i-WAVES.length)>>1); return Array.from({length:n},()=>Math.floor(rnd(1,5))); }
@@ -1123,7 +1126,7 @@ function updatePlayerShip(dt){
 function aimTurretVisual(t,wq){ tq2.copy(wq).invert(); tv3.copy(t.aim).applyQuaternion(tq2); t.yaw.rotation.y=Math.atan2(tv3.x,tv3.z); t.pitch.rotation.x=Math.min(0.05,-Math.atan2(tv3.y,Math.hypot(tv3.x,tv3.z))); }
 // railgun fire-control solution: where the target will be when a slug fired now arrives
 function leadPoint(from,tgt,muzzle){ const p=tgt.group.position, o=muzzle||from.group.position, v=new V3().subVectors(tgt.vel,from.vel), a=tgt.accEst||new V3(); let tof=o.distanceTo(p)/RAIL_V; const aim=new V3();
-  // the slug inherits the firing ship's velocity, so lead on relative motion; at 1% of c the flight time is tiny but still applied
+  // the slug inherits the firing ship's velocity, so lead on relative motion; at 40 km/s a long shot takes seconds, so a ship that changes its burn after the shot can slip it
   // rounds are checked against the target's end-of-frame position each simulation step, so the effective flight time is rounded up to whole steps
   for(let i=0;i<4;i++){ const te=Math.max(1,Math.ceil(tof/lastDt))*lastDt; aim.copy(p).addScaledVector(v,te).addScaledVector(a,0.5*te*te); tof=aim.distanceTo(o)/RAIL_V; } return aim; }
 function fireRails(){
@@ -1135,7 +1138,7 @@ function fireRails(){
 function fireSlug(s,t,disp){
   const d=tv.copy(t.aim); tv2.set(rnd(-1,1),rnd(-1,1),rnd(-1,1)); tv2.addScaledVector(d,-tv2.dot(d)).normalize(); d.addScaledVector(tv2,disp*(Math.random()+Math.random()-1)*1.6).normalize();
   const p=t.wp.clone().addScaledVector(t.nw,2*s.S).addScaledVector(d,9*s.S);
-  slugs.push({p,prev:p.clone(),v:d.clone().multiplyScalar(RAIL_V).add(s.vel),life:0.45,side:s===me?'me':'en',owner:s,trav:0});
+  slugs.push({p,prev:p.clone(),v:d.clone().multiplyScalar(RAIL_V).add(s.vel),life:RAIL_LIFE,side:s===me?'me':'en',owner:s,trav:0});
   // hostiles see the muzzle flash and sidestep across the round's path after a short reaction time
   if(s===me) for(const e of enemies){ if(e.dead||e.sensorDead) continue; const to=new V3().subVectors(e.group.position,p), along=to.dot(d); if(along<0) continue; const miss=to.addScaledVector(d,-along).length(); if(miss>e.L*2.5) continue;
     const dir=new V3(rnd(-1,1),rnd(-1,1),rnd(-1,1)); dir.addScaledVector(d,-dir.dot(d)).normalize(); e.ai.rdodge={delay:rnd(0.25,0.6)/(1+wave*0.05),t:1.6,dir,g:3+3/Math.sqrt(e.S)}; }
@@ -1429,13 +1432,23 @@ function updateInterceptor(m,dt){
     if(!m.vis) for(const th of missiles){ if(!th.alive||th.side===m.side||th.kind!=='torp') continue; const r=sweptMin(m.pos,m.pos,th.prevPos,th.pos); if(r<45) hitMissile(th,r<15?3:1,m.side); } }
 }
 const JINK={g:45,T:1.6,r:25000,stop:0.3}, _jk1=new V3(), _jk2=new V3();
+// salvo spread: each torpedo flies at its own aim point off to one side of the target, a fixed angle off the line of sight (so a
+// salvo fans out into a wide cone instead of a single file), and the offset fades away over the last few km so every one still
+// homes onto the hull from its own direction. The side comes from the torpedo's id in a duel, so both machines fly the same paths.
+const SPREAD={k:0.25,max:12000,in:6,out:18}, _sp1=new V3(), _sp2=new V3();
+function spreadOff(m,tp,tvel){ if(m.spA===undefined){ m.spA=(m.nid?jinkRand(m.nid,'sa'):Math.random())*TAU; m.spF=0.45+0.55*(m.nid?jinkRand(m.nid,'sf'):Math.random()); }
+  const rel=_sp1.subVectors(tp,m.pos), d=rel.length(); rel.divideScalar(Math.max(d,1));
+  // fade by time to go (in seconds), not range, so fast torpedoes have time to swing back onto the hull
+  const cl=Math.max(80,_sp2.subVectors(m.vel,tvel).dot(rel)), tgo=d/cl; if(tgo<SPREAD.in) return;
+  const off=Math.min(SPREAD.max,SPREAD.k*m.spF*d)*Math.min(1,(tgo-SPREAD.in)/(SPREAD.out-SPREAD.in)), u=_sp2.crossVectors(rel,Math.abs(rel.y)<0.9?UP:XA).normalize();
+  tp.addScaledVector(u,Math.cos(m.spA)*off); u.crossVectors(rel,u); tp.addScaledVector(u,Math.sin(m.spA)*off); }
 function jinkRand(id,k){ let h=2166136261; const str=id+':'+k; for(let i=0;i<str.length;i++){ h^=str.charCodeAt(i); h=Math.imul(h,16777619); } h^=h>>>13; h=Math.imul(h,0x5bd1e995); h^=h>>>15; return (h>>>0)/4294967296; }
 function updateTorp(m,dt){
   const tgt=m.tgt, dec=m.decoy, guided=!m.lost&&(dec||tgt&&!tgt.dead&&(m.side==='en'?(!m.pl||(!m.owner.dead&&hasSensors(m.owner))):(me&&!me.dead&&hasSensors(me))));
   const fwd=m.dir; m.armT-=dt;
   if(dec&&m.pos.distanceTo(dec.p)<40){ m.alive=false; scene.remove(m.model); boom(m.pos,0.8); return; }
   // radar guidance (zero-effort-miss) toward a point on the target hull; 60 g lateral, 12 g sustainer along the line of sight
-  if(guided){ let tp, tvel; if(dec){ tp=dec.p.clone(); tvel=dec.v; } else { tgt.group.updateMatrixWorld(); tp=new V3().fromArray(m.aimOff).applyMatrix4(tgt.group.matrixWorld); tvel=tgt.vel; }
+  if(guided){ let tp, tvel; if(dec){ tp=dec.p.clone(); tvel=dec.v; } else { tgt.group.updateMatrixWorld(); tp=new V3().fromArray(m.aimOff).applyMatrix4(tgt.group.matrixWorld); tvel=tgt.vel; spreadOff(m,tp,tvel); }
     const rel=tp.sub(m.pos), relv=tv3.subVectors(tvel,m.vel), dist=rel.length(); const los=tv2.copy(rel).divideScalar(Math.max(dist,1));
     const close=Math.max(80,-rel.dot(relv)/Math.max(dist,1)), tgo=Math.max(0.05,dist/close);
     const zem=rel.clone().addScaledVector(relv,tgo), acc=zem.multiplyScalar(3/(tgo*tgo)); acc.addScaledVector(los,-acc.dot(los));
@@ -1539,7 +1552,7 @@ function drawTracers(cam=camera,focus=null){
     trA[n*3]=b.p.x-tv.x*len; trA[n*3+1]=b.p.y-tv.y*len; trA[n*3+2]=b.p.z-tv.z*len; trB[n*3]=b.p.x; trB[n*3+1]=b.p.y; trB[n*3+2]=b.p.z; trW[n]=w;
     trC[n*3]=1.0; trC[n*3+1]=0.55; trC[n*3+2]=0.16; n++; }
   // railgun slugs: long white-violet streaks
-  for(const sl of slugs){ if(n>=MAXB) break; const sp=sl.v.length(); tv.copy(sl.v).divideScalar(sp); const d=sl.p.distanceTo(cam.position), len=Math.min(sl.trav+5,60000), w=Math.max(focus?0.2:0.8,d*0.004*fk);
+  for(const sl of slugs){ if(n>=MAXB) break; const sp=sl.v.length(); tv.copy(sl.v).divideScalar(sp); const d=sl.p.distanceTo(cam.position), len=Math.min(sl.trav+5,1500), w=Math.max(focus?0.3:1,d*0.004*fk);
     trA[n*3]=sl.p.x-tv.x*len; trA[n*3+1]=sl.p.y-tv.y*len; trA[n*3+2]=sl.p.z-tv.z*len; trB[n*3]=sl.p.x; trB[n*3+1]=sl.p.y; trB[n*3+2]=sl.p.z; trW[n]=w;
     trC[n*3]=0.75; trC[n*3+1]=0.7; trC[n*3+2]=1.0; n++; }
   trGeo.instanceCount=n; for(const k in trAttr) trAttr[k].needsUpdate=true;
@@ -1601,7 +1614,7 @@ function updateHUD(dt){
   $('spd').textContent=Math.round(me.vel.length())+' m/s'+(lockTgt?' · closing '+Math.round(-tv.subVectors(lockTgt.vel,me.vel).dot(tv2.subVectors(lockTgt.group.position,me.group.position).normalize())):'');
   $('drv').textContent=me.coreDumped?'CORE DUMPED · thrusters only':hasDrive(me)?(me.gNow||0).toFixed(1)+' g · throttle '+Math.round((me.throttle||0)*100)+'%'+(me.retro?' · retro':''):'OFFLINE'; $('drvBar').style.width=(me.gNow||0)/12*100+'%';
   const rails=me.turrets.filter(t=>t.kind==='rail'); $('railSt').innerHTML=rails.map(t=>t.mod.dead?'<span style="color:#ff5a4a">✕</span>':t.cd>0?`<span style="color:#e0b23a">${t.cd.toFixed(1)}s</span>`:!t.inArc?'<span style="color:#888">no arc</span>':(lockTgt&&lockP>=1&&!t.onTgt)?'<span style="color:#e0b23a">slewing</span>':'<span style="color:#3fae6a">READY</span>').join(' · ');
-  $('torpSt').textContent=me.noAmmo?'magazine lost':me.ammo.torp+' left · '+me.ammo.icpt+' interceptors';
+  $('torpSt').textContent=me.noAmmo?'magazine lost':me.ammo.torp+' left'+(NET.lan?'':' · '+me.ammo.icpt+' interceptors');
   $('flightSt').textContent=missiles.filter(m=>m.alive&&m.side==='me'&&m.kind==='torp').length+' torpedoes'; $('cmSt').textContent=(me.cm??0)+' left · B';
   $('lockline').innerHTML=(me.quad&&me.quad.some(q=>q.m.dead)&&hasSensors(me)?`<span style="color:#ff7a5a">BLIND: ${me.quad.filter(q=>q.m.dead).map(q=>q.m.name.split(' ')[0].toUpperCase()).join(', ')}</span><br>`:'')+(!hasSensors(me)?'<span style="color:#ff5a4a">SENSORS DOWN · NO LOCK</span>':lockTgt?(lockP>=1?`<span style="color:#ff5a48">LOCKED · ${(lockTgt.group.position.distanceTo(me.group.position)/1000).toFixed(1)} km</span>`:`<span style="color:#ffcf8a">LOCKING ${Math.round(lockP*100)}%</span>`):'<span style="color:#888">NO LOCK · press T</span>');
   // boresight (where the bow points) and the railgun lead pip
@@ -1626,6 +1639,10 @@ function updateHUD(dt){
     el.className='tk t'+(m.side==='me'?' mine':'')+(m.decoy||m.lost?' fooled':''); const r=m.side==='me'?(m.tgt?m.pos.distanceTo(m.tgt.group.position):0):d;
     // torpedoes close together on screen share one label: the count and the nearest range
     const g=labs.find(q=>q.side===m.side&&Math.hypot(q.x-sc.x,q.y-sc.y)<16); if(g){ g.n++; g.r=Math.min(g.r,r); el.firstChild.textContent=''; g.el.firstChild.textContent='×'+g.n+' '+(g.r/1000).toFixed(g.r<10000?1:0)+' km'; } else { labs.push({side:m.side,x:sc.x,y:sc.y,n:1,r,el}); el.firstChild.textContent=(r/1000).toFixed(r<10000?1:0)+' km'; } }
+  for(const sl of slugs){ if(sl.life<=0) continue; const sc=screenOf(sl.p); if(sc.behind) continue; const el=poolEl(tkPool,j++,'tk'); el.style.display=''; el.style.opacity=''; el.style.left=sc.x+'px'; el.style.top=sc.y+'px';
+    let lab=''; if(sl.side==='en'){ const rel=tv.subVectors(me.group.position,sl.p), rv=tv2.subVectors(sl.v,me.vel), sp2=rv.lengthSq(), tca=rel.dot(rv)/Math.max(sp2,1);
+      if(tca>0){ const miss=rel.addScaledVector(rv,-tca).length(); if(miss<3000) lab=tca.toFixed(1)+' s'; } }
+    el.className='tk t slug'+(sl.side==='me'?' mine':''); el.firstChild.textContent=lab; }
   for(const dcy of decoys){ const sc=screenOf(dcy.p); if(sc.behind) continue; const el=poolEl(tkPool,j++,'tk'); el.style.display=''; el.style.left=sc.x+'px'; el.style.top=sc.y+'px'; el.className='tk t cmk'; el.style.opacity=Math.min(1,dcy.t); el.firstChild.textContent=''; }
   for(const g of deadTorps){ const sc=screenOf(g.p); if(sc.behind) continue; const el=poolEl(tkPool,j++,'tk'); el.style.display=''; el.style.left=sc.x+'px'; el.style.top=sc.y+'px'; el.className='tk t dead'; el.style.opacity=Math.min(1,g.t); el.firstChild.textContent=''; }
   // PDC designations: green tags listing the guns assigned to each target
@@ -1711,6 +1728,8 @@ function drawMap(dt){
   // PDC rounds in flight: tiny dots (yours amber, theirs red); thinned out evenly if there are very many
   { const st=Math.max(1,Math.ceil(bullets.length/5000)); for(let i=0;i<bullets.length;i+=st){ const b=bullets[i]; if(b.life<=0) continue; const a=P(b.p); if(a.x<0||a.y<0||a.x>W||a.y>H) continue;
       X.fillStyle=b.side==='me'?'rgba(255,190,110,.75)':'rgba(255,90,70,.75)'; X.fillRect(a.x-0.75,a.y-0.75,1.5,1.5); } }
+  for(const sl of slugs){ if(sl.life<=0) continue; const a=P(sl.p), b=P(tv.copy(sl.p).addScaledVector(sl.v,-0.12)); X.strokeStyle=sl.side==='me'?'rgba(170,190,255,.6)':'rgba(255,120,200,.6)'; X.lineWidth=1.2; X.beginPath(); X.moveTo(b.x,b.y); X.lineTo(a.x,a.y); X.stroke();
+    X.fillStyle=sl.side==='me'?'#c4ccff':'#ff8ad0'; X.beginPath(); X.arc(a.x,a.y,2.2,0,TAU); X.fill(); }
   for(const dcy of decoys){ const a=P(dcy.p); X.fillStyle='rgba(255,250,220,.9)'; X.beginPath(); X.arc(a.x,a.y,2,0,TAU); X.fill(); }
   for(const g of deadTorps){ const a=P(g.p); X.globalAlpha=Math.min(1,g.t); X.fillStyle='#8a8a8a'; X.beginPath(); X.arc(a.x,a.y,2.5,0,TAU); X.fill(); X.globalAlpha=1; }
   for(const e of foes){ const p=e.group.position, blind=blindTo(me,p), dead=e.dead, a=stalk(p,dead?'rgba(140,140,140,.35)':'rgba(255,120,90,.45)'), d=p.distanceTo(c);
@@ -1944,7 +1963,7 @@ function startLan(seeds){
   initAudio(); if(mapOpen) toggleMap(); clearScene(); NET.lan=true; NET.seeds=seeds; NET.endT=-1; NET.nid=0; NET.oppDead=false;
   for(const m of me?me.mods:[]) m._ns=undefined;
   const mine=NET.host?0:1, pos=[new V3(0,0,0),new V3(LAN_D,0,0)], quat=[new Q(),new Q().setFromAxisAngle(UP,Math.PI)];
-  const build=i=>seeded(seeds[i],()=>{ const s=spawnShip(PLAYER_DEF,pos[i],quat[i],new V3()); setupCommandShip(s); s.name=LAN_NAMES[i]; return s; });
+  const build=i=>seeded(seeds[i],()=>{ const s=spawnShip(PLAYER_DEF,pos[i],quat[i],new V3()); setupCommandShip(s); s.ammo.icpt=0; /* no interceptors in the duel */ s.name=LAN_NAMES[i]; return s; });
   const ships=[]; for(let i=0;i<2;i++){ if(i===mine){ ACC=0x0c2133; HULLC=0x111214; } else { ACC=0x6e100b; HULLC=0x2a2b2f; } ships[i]=build(i); }
   ACC=0x6e100b; HULLC=0x2a2b2f;
   me=ships[mine]; const opp=ships[1-mine]; opp.remote=true; opp.net=null; enemies=[opp]; NET.opp=opp;
@@ -1981,7 +2000,7 @@ function netRecv(o){
     case 's': opp.net={p:v3a(o.p),q:new Q(o.q[0],o.q[1],o.q[2],o.q[3]),v:v3a(o.v),w:v3a(o.w),g:o.g,tu:o.tu,at:performance.now()}; break;
     case 'spT': { if(opp.dead) break; const m=spawnTorp(opp,me,v3a(o.p),v3a(o.d)); m.vel.copy(v3a(o.v)); m.prevVel.copy(m.vel); m.v0=opp.vel.clone(); m.aimOff=o.ao; m.nid=o.id; m.pl=true; m.netT=simT; break; }
     case 'spI': { const tg=missiles.find(x=>x.alive&&x.nid===o.tg)||null; const m=spawnInterceptor(opp,v3a(o.p),v3a(o.d),tg); m.nid=o.id; m.vis=true; m.netT=simT; break; }
-    case 'sl': { const p=v3a(o.p), v=v3a(o.v); slugs.push({p,prev:p.clone(),v,life:0.45,side:'en',owner:opp,trav:0}); const d=v.clone().sub(opp.vel).normalize();
+    case 'sl': { const p=v3a(o.p), v=v3a(o.v); slugs.push({p,prev:p.clone(),v,life:RAIL_LIFE,side:'en',owner:opp,trav:0}); const d=v.clone().sub(opp.vel).normalize();
       for(let i=0;i<24;i++) fx.spawn(p.x,p.y,p.z,d.x*rnd(40,300)+rnd(-20,20),d.y*rnd(40,300)+rnd(-20,20),d.z*rnd(40,300)+rnd(-20,20),rnd(0.1,0.3),rnd(0.6,1.4)*opp.S,0.3,[0.75,0.9,1,1],[0.3,0.5,1,0],0.5); break; }
     case 'm': { const seen=new Set();
       for(const [id,p,v,ic] of o.l){ seen.add(id); const m=missiles.find(x=>x.nid===id); if(!m||!m.alive) continue; const P=v3a(p), V=v3a(v);
