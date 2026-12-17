@@ -100,6 +100,7 @@
 <div id="hud" class="hidden">
   <div id="tl"><div id="score">0</div><div id="tgt"></div></div>
   <div id="tr"><div class="h"><span id="shipName">NO TARGET</span><span id="integ"></span></div><canvas id="schem" width="600" height="300"></canvas><div id="modlist"></div></div>
+  <canvas id="rwr" style="position:absolute;left:12px;pointer-events:none;display:none"></canvas>
   <div id="bl">
     <div class="t"><span id="ownName">—</span><span id="ownInteg">100%</span></div>
     <canvas id="own" width="540" height="240"></canvas>
@@ -1655,6 +1656,41 @@ function updateHUD(dt){
     const n=notchOf(me,nm), col=n.slow?'#ff9a6a':n.p>=0.9?'#7ae08a':n.p>0?'#ffcf8a':'#ff9a6a', st=n.slow?'TOO SLOW TO NOTCH':n.p>=0.9?'NOTCHED':'ASPECT '+Math.round(n.ang)+'°';
     wtxt=`${inb} INBOUND · ${(nd/1000).toFixed(nd<10000?1:0)} km · <span style="color:${col}">${st}</span>`+(me.pdcTracking?' · PDCs':''); }
   $('warn').innerHTML=wtxt;
+  drawRWR();
+}
+
+// ================= radar warning receiver =================
+// A small scope (forward is up) showing the bearing of every hostile radar relative to your own ship: search radars on the outer ring
+// in amber, radars locked on you on the inner ring in red with a diamond (and a tone when a new lock comes on), and guided torpedoes
+// inbound to you as red T's placed by range. A small caret marks emitters well above (^) or below (v) your deck.
+const RWR={el:null,x:null,locks:new Set(),dpr:1}, RWR_ABBR={Corvette:'CV',Frigate:'FF',Destroyer:'DD',Cruiser:'CG',Battleship:'BB'}, _rw1=new V3(), _rwq=new Q();
+function rwrLocked(s){ if(s.remote) return !!(s.net&&s.net.lk); return !s.sensorDead&&hasSensors(s)&&s.group.position.distanceTo(me.group.position)<400000; }
+function drawRWR(){
+  if(!RWR.el){ RWR.el=$('rwr'); RWR.x=RWR.el.getContext('2d'); }
+  const c=RWR.el, X=RWR.x, show=state==='fly'&&me&&!me.dead; c.style.display=show?'':'none'; if(!show) return;
+  const bl=$('bl'); c.style.bottom=(bl.offsetHeight+20)+'px';
+  const S=124, dpr=Math.min(2,window.devicePixelRatio||1); if(c.width!==S*dpr){ c.width=c.height=S*dpr; c.style.width=c.style.height=S+'px'; }
+  X.setTransform(dpr,0,0,dpr,0,0); X.clearRect(0,0,S,S); const cx=S/2, cy=S/2+4, R1=50, R2=28;
+  X.fillStyle='rgba(0,0,0,.5)'; X.beginPath(); X.arc(cx,cy,R1+8,0,TAU); X.fill();
+  X.strokeStyle='rgba(60,140,200,.35)'; X.lineWidth=1; for(const r of [R1+8,R2]){ X.beginPath(); X.arc(cx,cy,r,0,TAU); X.stroke(); }
+  X.beginPath(); X.moveTo(cx,cy-R1-8); X.lineTo(cx,cy-R1-3); X.moveTo(cx,cy+R1+3); X.lineTo(cx,cy+R1+8); X.moveTo(cx-R1-8,cy); X.lineTo(cx-R1-3,cy); X.moveTo(cx+R1+3,cy); X.lineTo(cx+R1+8,cy); X.stroke();
+  X.fillStyle='rgba(143,200,239,.8)'; X.beginPath(); X.moveTo(cx,cy-4); X.lineTo(cx+3,cy+3); X.lineTo(cx-3,cy+3); X.closePath(); X.fill(); // own ship, bow up
+  X.font='700 9px system-ui'; X.textAlign='left'; X.fillText('RWR',4,10);
+  _rwq.copy(me.group.quaternion).invert();
+  const at=p=>{ const l=_rw1.subVectors(p,me.group.position).normalize().applyQuaternion(_rwq), az=Math.atan2(l.z,l.x), el=Math.asin(clamp(l.y,-1,1)); return {sx:Math.sin(az),sy:-Math.cos(az),el}; };
+  X.textAlign='center'; X.textBaseline='middle'; const now=new Set();
+  for(const s of enemies){ if(s.dead||(!s.remote&&s.sensorDead)||!hasSensors(s)) continue; const a=at(s.group.position), lk=rwrLocked(s), r=lk?R2+11:R1, x=cx+a.sx*r, y=cy+a.sy*r;
+    if(lk) now.add(s); const col=lk?'#ff4a3a':'#ffcf6a';
+    if(lk){ const blink=(performance.now()%500)<330; X.strokeStyle=col; X.lineWidth=1.3; if(blink){ X.beginPath(); X.moveTo(x,y-9); X.lineTo(x+10,y); X.lineTo(x,y+9); X.lineTo(x-10,y); X.closePath(); X.stroke(); } }
+    X.fillStyle=col; X.font='700 9px system-ui'; X.fillText(RWR_ABBR[s.def.name]||(s.def.name||'??').slice(0,2).toUpperCase(),x,y);
+    if(Math.abs(a.el)>0.35){ X.font='700 8px system-ui'; X.fillText(a.el>0?'^':'v',x+9,y-6); } }
+  // new locks: a short double tone
+  for(const s of now) if(!RWR.locks.has(s)&&AC&&!muted){ tone(1350,1350,0.07,0.06,'square'); setTimeout(()=>{ if(AC&&!muted) tone(1350,1350,0.07,0.06,'square'); },110); }
+  RWR.locks=now;
+  // guided torpedoes inbound to you, nearest first (at most 10 shown)
+  const tp=missiles.filter(m=>m.alive&&m.kind==='torp'&&m.side==='en'&&m.tgt===me&&!m.decoy&&!m.lost).map(m=>[m,m.pos.distanceTo(me.group.position)]).sort((a,b)=>a[1]-b[1]).slice(0,10);
+  X.font='700 9px system-ui'; X.fillStyle='#ff5a48';
+  for(const [m,d] of tp){ const a=at(m.pos), r=8+(R2-10)*Math.min(1,d/150000); X.fillText('T',cx+a.sx*r,cy+a.sy*r); }
 }
 
 // ================= direction vectors =================
@@ -1980,7 +2016,7 @@ function netTick(dt){
   if(!NET.on||!NET.lan||!me) return;
   NET.stT-=dt; NET.mT-=dt; NET.hpT-=dt; NET.pingT-=dt;
   if(NET.stT<=0){ NET.stT=1/30; const s=me, q=s.group.quaternion;
-    netSend({t:'s',p:va(s.group.position),q:[r3(q.x),r3(q.y),r3(q.z),r3(q.w)],v:va(s.vel),w:va(s.angV,r3),g:r1(s.gNow||0),
+    netSend({t:'s',p:va(s.group.position),q:[r3(q.x),r3(q.y),r3(q.z),r3(q.w)],v:va(s.vel),w:va(s.angV,r3),g:r1(s.gNow||0),lk:(lockTgt&&lockP>=1&&!lockTgt.dead)?1:0,
       tu:s.turrets.map(t=>[r3(t.aim.x),r3(t.aim.y),r3(t.aim.z),(t.kind==='pdc'&&t.netFire!==undefined&&simT-t.netFire<0.08)?1:0])},NET.st); }
   if(NET.mT<=0){ NET.mT=0.1; netSend({t:'m',l:missiles.filter(m=>m.alive&&m.owner===me&&m.nid).map(m=>[m.nid,va(m.pos),va(m.vel),m.kind==='icpt'?[r3(m.dir.x),r3(m.dir.y),r3(m.dir.z),r1(m.speed)]:0])}); }
   if(NET.hpT<=0){ NET.hpT=0.25; const h=[]; me.mods.forEach((m,i)=>{ if((m.dead&&!m._nd)||Math.abs(m.hp-(m._ns??m.mhp))>=0.5){ h.push([i,r1(m.hp),m.dead?1:0]); m._ns=m.hp; m._nd=m.dead; } }); if(h.length) netSend({t:'hp',h,ig:r3(me.integ??1)}); }
@@ -1997,7 +2033,7 @@ function netRecv(o){
   }
   if(!NET.lan||!opp) return;
   switch(o.t){
-    case 's': opp.net={p:v3a(o.p),q:new Q(o.q[0],o.q[1],o.q[2],o.q[3]),v:v3a(o.v),w:v3a(o.w),g:o.g,tu:o.tu,at:performance.now()}; break;
+    case 's': opp.net={p:v3a(o.p),q:new Q(o.q[0],o.q[1],o.q[2],o.q[3]),v:v3a(o.v),w:v3a(o.w),g:o.g,tu:o.tu,lk:o.lk,at:performance.now()}; break;
     case 'spT': { if(opp.dead) break; const m=spawnTorp(opp,me,v3a(o.p),v3a(o.d)); m.vel.copy(v3a(o.v)); m.prevVel.copy(m.vel); m.v0=opp.vel.clone(); m.aimOff=o.ao; m.nid=o.id; m.pl=true; m.netT=simT; break; }
     case 'spI': { const tg=missiles.find(x=>x.alive&&x.nid===o.tg)||null; const m=spawnInterceptor(opp,v3a(o.p),v3a(o.d),tg); m.nid=o.id; m.vis=true; m.netT=simT; break; }
     case 'sl': { const p=v3a(o.p), v=v3a(o.v); slugs.push({p,prev:p.clone(),v,life:RAIL_LIFE,side:'en',owner:opp,trav:0}); const d=v.clone().sub(opp.vel).normalize();
@@ -2095,7 +2131,9 @@ function shipAudio(dt){
 // closing motion from the ship and takes the decoy instead. Within ~10 degrees of a perfect beam aspect every torpedo in reach is
 // fooled; the chance falls to nothing by ~25 degrees off. Torpedoes within 1.5 km are committed and ignore decoys.
 const CM_N=10, CM_LIFE=6, CM_MINV=100, CM_MIN_R=1500; let decoys=[];
-function notchOf(s,m){ const los=_cn1.subVectors(s.group.position,m.pos).normalize(), v=_cn2.subVectors(s.vel,m.v0||_zero), sp=v.length();
+// aspect is measured with your velocity in the battle's rest frame (the 'ground' the radar sees you against: the same frame the HUD
+// velocity vector and the map use), against the line of sight from the torpedo to you: 90 degrees is beaming it
+function notchOf(s,m){ const los=_cn1.subVectors(s.group.position,m.pos).normalize(), v=_cn2.copy(s.vel), sp=v.length();
   const ang=sp>1?Math.acos(clamp(v.dot(los)/sp,-1,1))*180/Math.PI:90; if(sp<CM_MINV) return {p:0,ang,slow:true};
   return {p:clamp((0.42-Math.abs(v.dot(los)/sp))/0.25,0,1),ang,slow:false}; }
 const _cn1=new V3(), _cn2=new V3();
@@ -2129,3 +2167,4 @@ window.__tbc={get state(){return state;},withShip,destroyModule,get me(){return 
 </script>
 </body>
 </html>
+
