@@ -115,7 +115,7 @@
     <div class="row"><span class="k">RAILGUNS</span><b id="railSt">—</b></div>
     <div class="row"><span class="k">TORPEDOES</span><b id="torpSt">—</b></div>
     <div class="row"><span class="k">IN FLIGHT</span><b id="flightSt">0</b></div>
-    <div class="row"><span class="k">DECOYS</span><b id="cmSt">10</b></div>
+    <div class="row"><span class="k">INTERCEPTORS</span><b id="cmSt">12</b></div>
     <div id="lockline"></div>
   </div>
   <canvas id="vec" style="position:absolute;left:0;top:0;width:100%;height:100%"></canvas>
@@ -145,7 +145,7 @@
       <b><kbd>T</kbd> / right mouse</b><span>lock the target nearest the mouse pointer (instant)</span>
       <b><kbd>Space</kbd> / left mouse</b><span>fire railguns at the lead solution</span>
       <b><kbd>F</kbd></b><span>launch a radar-guided torpedo at the locked target</span>
-      <b><kbd>B</kbd></b><span>drop a decoy (10): only fools torpedoes you are notching, crossing their line of sight near 90°</span>
+      <b><kbd>B</kbd></b><span>launch an interceptor at the most urgent inbound torpedo (12 per engagement, out to 150 km; none in the duel)</span>
       <b><kbd>G</kbd></b><span>PDCs: automatic defense / manual</span>
       <b><kbd>R</kbd> / middle mouse</b><span>designate the hostile nearest the pointer as a PDC target (one per gun)</span>
       <b><kbd>K</kbd></b><span>clear PDC designations</span>
@@ -936,7 +936,7 @@ function setInvPitch(v){ invPitch=v; try{ localStorage.setItem('tbc_invpitch',v?
 const camPos=new V3(0,200,600), camLook=new V3(), camUp=new V3(0,1,0); let orbitA=0;
 const MUN={nuke:{radius:190,dmg:950}};
 const RAIL={pen:999,dmg:210,radius:10}, TORP={pen:46,dmg:170,radius:26};
-const TORP_DV=Infinity, TORP_LATDV_MINE=Infinity, TORP_LATDV_AI=Infinity, /* torpedoes burn for their whole flight */ RAIL_V=40000, /* 40 km/s: about 5 s to cross a 200 km duel */ RAIL_LIFE=12, /* s: rounds fly out to ~480 km */ TORP_G=12, MY_TORP_G=25, TORP_LAT=60, ENEMY_TORP_LAT=25, LOCK_RANGE=600000, LOCK_TIME=0, RAIL_RELOAD=1.5;
+const TORP_DV=Infinity, TORP_LATDV_MINE=Infinity, TORP_LATDV_AI=Infinity, /* torpedoes burn for their whole flight */ RAIL_V=40000, /* 40 km/s: about 5 s to cross a 200 km duel */ RAIL_LIFE=12, /* s: rounds fly out to ~480 km */ TORP_G=30, /* enemy (AI) torpedo burn, g */ MY_TORP_G=25, TORP_LAT=60, ENEMY_TORP_LAT=50, LOCK_RANGE=600000, LOCK_TIME=0, RAIL_RELOAD=1.5;
 const PLAYER_DEF={noRad:true,name:'Destroyer',style:'destroyer',L:200,pdc:12,flak:0,mis:2,rail:2,turn:0.95,smart:0.5,acc:0.005,slew:2.8,lag:0.12,player:true};
 const WAVES=[[0],[1],[0,0],[2],[1,2],[3],[2,2],[4],[3,1],[4,2]];
 function waveShips(i){ if(i<WAVES.length) return WAVES[i]; const n=2+Math.min(3,(i-WAVES.length)>>1); return Array.from({length:n},()=>Math.floor(rnd(1,5))); }
@@ -1012,11 +1012,11 @@ function spawnShip(def,pos,quat,vel){ if(def.rail===undefined) def={...def,rail:
   addCrew(s); addArmorZones(s); addShipJets(s);
   for(const t of s.turrets) if(t.kind==='pdc') t.slew*=5; // fast-slewing mounts, so the guns can stay on fast, close torpedoes
   if(!def.player) for(const t of s.turrets) if(t.kind==='pdc') t.range=8000;
-  s.ai={R0:rnd(8000,12000),jinkT:0,jink:new V3(),railT:rnd(4,8),torpT:rnd(6,12)}; s.integ=1; s.cm=CM_N; s.cmT=0; return s; }
+  s.ai={R0:rnd(8000,12000),jinkT:0,jink:new V3(),railT:rnd(4,8),torpT:rnd(6,12)}; s.integ=1; return s; }
 function buildWave(i){
   clearScene();
   ACC=0x0c2133; HULLC=0x111214; me=spawnShip(PLAYER_DEF,new V3(0,0,0),new Q(),new V3(0,0,0)); me.name="Destroyer 'Resolute'"; ACC=0x6e100b; HULLC=0x2a2b2f;
-  addQuadSensors(me); me.ammo={torp:30,icpt:40}; for(const t of me.turrets) if(t.kind==='pdc'){ t.range=25000; t.bs=4000; } me.angV=new V3(); me.thr=0; me.gNow=0;
+  addQuadSensors(me); me.ammo={torp:30,icpt:ICPT_N}; for(const t of me.turrets) if(t.kind==='pdc'){ t.range=25000; t.bs=4000; } me.angV=new V3(); me.thr=0; me.gNow=0;
   const list=waveShips(i); enemies=[];
   const dists=[]; for(let k=0;k<list.length;k++){ let d, tries=0; do{ d=list.length>1?rnd(180000,320000):rnd(240000,260000); } while(dists.some(x=>Math.abs(x-d)<30000)&&++tries<50); dists.push(d); }
   list.forEach((li,k)=>{ const def=levelDef(li); const dist=dists[k], az=rnd(-0.25,0.25)+(k-(list.length-1)/2)*0.06, el=rnd(-0.12,0.12);
@@ -1146,6 +1146,21 @@ function fireSlug(s,t,disp){
   for(let i=0;i<24;i++) fx.spawn(p.x,p.y,p.z,d.x*rnd(40,300)+rnd(-20,20),d.y*rnd(40,300)+rnd(-20,20),d.z*rnd(40,300)+rnd(-20,20),rnd(0.1,0.3),rnd(0.6,1.4)*s.S,0.3,[0.75,0.9,1,1],[0.3,0.5,1,0],0.5);
   if(s===me){ sfx.rail(1); shake=Math.max(shake,2.5); if(NET.lan){ const sl=slugs[slugs.length-1]; netSend({t:'sl',p:va(sl.p),v:va(sl.v)}); } }
 }
+// B: launch one long-range interceptor from a ready launcher at the most urgent inbound torpedo not already being chased (out to 150 km)
+function launchInterceptor(){
+  const s=me; if(state!=='fly'||!s||s.dead) return;
+  if(!s.ammo.icpt){ msg(NET.lan?'No interceptors in the duel':'No interceptors left','#ffcf8a',1.2); return; }
+  if(s.noAmmo){ msg('Magazine destroyed','#ff9a4a',1.4); return; }
+  if(!hasSensors(s)){ msg('Sensors down: no track for interceptors','#ffcf8a',1.2); return; }
+  const tubes=s.turrets.filter(t=>t.kind==='launcher'&&!t.mod.dead&&t.cd<=0); if(!tubes.length){ msg(s.turrets.some(t=>t.kind==='launcher'&&!t.mod.dead)?'Tubes reloading':'Launchers destroyed','#ffcf8a',1); return; }
+  const foes=missiles.filter(m=>m.alive&&m.side!=='me'&&m.kind==='torp');
+  const taken=new Set(missiles.filter(x=>x.alive&&x.kind==='icpt'&&x.side==='me').map(x=>x.tgt)); let pick=null, pt=1e18;
+  for(const th of foes){ if(taken.has(th)||blindTo(s,th.pos)) continue; const d=th.pos.distanceTo(s.group.position); if(d>ICPT_RANGE) continue;
+    const cl=tv2.subVectors(th.vel,s.vel).dot(tv3.subVectors(s.group.position,th.pos).normalize()); const tt=cl>1?d/cl:1e6+d; if(tt<pt){ pt=tt; pick=th; } }
+  if(!pick){ msg(foes.length?'No unengaged torpedo within 150 km':'No inbound torpedoes','#ffcf8a',1.2); return; }
+  const t=tubes[0]; t.base.getWorldPosition(t.wp); t.base.getWorldQuaternion(tq); t.nw.copy(UP).applyQuaternion(tq);
+  t.cd=1.2; s.ammo.icpt--; spawnInterceptor(s,t.wp.clone().addScaledVector(t.nw,4*s.S),t.nw.clone(),pick);
+}
 function launchTorp(){
   const s=me; if(state!=='fly'||!s||s.dead) return;
   if(!lockTgt||lockP<1){ msg('No lock: press T to lock a target','#ffcf8a',1.4); return; }
@@ -1168,7 +1183,7 @@ function mkThreat(kind,pos,vel,r,hp){ return {kind,pos:pos.clone(),vel:vel.clone
 function updateEnemyShip(s,dt){
   const g=s.group, ai=s.ai; if(!me) return;
   const to=tv.subVectors(me.group.position,g.position), dist=to.length(); to.divideScalar(Math.max(dist,1)); const toN=to.clone();
-  const fwd=fwdOf(s,new V3()), drive=hasDrive(s), lvl=1+wave*0.06; aiCountermeasures(s,dt);
+  const fwd=fwdOf(s,new V3()), drive=hasDrive(s), lvl=1+wave*0.06;
   const vApp=Math.max(250,Math.sqrt(2*2.5*9.81*Math.max(0,dist-ai.R0))); // closing speed that can still be braked away at 2.5 g by the standoff range
   const relV=new V3().subVectors(s.vel,me.vel);
   // evasion first: dodge across the path of the most urgent inbound torpedo
@@ -1280,13 +1295,7 @@ function updateDefense(s,dt){
     if(t.mod.dead||t.kind==='rail') continue;
     t.base.getWorldPosition(t.wp); t.base.getWorldQuaternion(tq); t.nw.copy(UP).applyQuaternion(tq); t.cd-=dt;
     if(t.kind==='launcher'){
-      if(s===me){ // automatic long-range interceptors: one per inbound torpedo, the most urgent first, while stock lasts
-        if(t.cd>0||!me.ammo.icpt||me.noAmmo||!hasSensors(me)) continue;
-        const taken=new Set(missiles.filter(x=>x.alive&&x.kind==='icpt'&&x.side==='me').map(x=>x.tgt)); let pick=null, pt=1e18;
-        for(const th of foes){ if(th.kind!=='torp'||th.decoy||th.lost||taken.has(th)||blindTo(me,th.pos)) continue; const d=th.pos.distanceTo(me.group.position); if(d>ICPT_RANGE) continue;
-          const cl=tv2.subVectors(th.vel,me.vel).dot(tv3.subVectors(me.group.position,th.pos).normalize()); const tt=cl>1?d/cl:1e6+d; if(tt<pt){ pt=tt; pick=th; } }
-        if(pick){ t.cd=1.2; me.ammo.icpt--; spawnInterceptor(me,t.wp.clone().addScaledVector(t.nw,4*s.S),t.nw.clone(),pick); }
-        continue; }
+      if(s===me) continue; // your interceptors are launched by hand (B)
       if(s.noAmmo||s.sensorDead||t.cd>0) continue; let tgt=null; for(const th of foes) if(th.kind==='torp'&&th.pos.distanceTo(t.wp)<t.range) tgt=th;
       if(tgt){ t.cd=rnd(6,8.5); spawnInterceptor(s,t.wp.clone().addScaledVector(t.nw,4*s.S),t.nw.clone().add(new V3(rnd(-.3,.3),rnd(-.3,.3),rnd(-.3,.3))).normalize(),tgt); }
       continue;
@@ -1382,7 +1391,7 @@ function hitMissile(th,dmg,bySide){
   if(th.kind==='torp'&&th.side!=='me') score+=250;
 }
 // interceptors: enemy ships fire short-range ones (700 m/s, 9 s); the player's are long-range (to 4 km/s relative, about 90 s, out to ~150 km)
-const ICPT_AI={vmax:700,acc:700,life:9,turn:6,leadCap:4}, ICPT_MINE={vmax:4000,acc:300,life:90,turn:10,leadCap:60,latG:200}, ICPT_RANGE=150000;
+const ICPT_AI={vmax:700,acc:700,life:9,turn:6,leadCap:4}, ICPT_MINE={vmax:4000,acc:300,life:90,turn:10,leadCap:60,latG:200}, ICPT_RANGE=150000, ICPT_N=12;
 function spawnInterceptor(s,p,dir,tgt){ const model=interceptorProto.clone(); model.userData={p1:model.children[1],p2:model.children[2],r:0.25,rcs:interceptorProto.userData.rcs}; const K=(s===me||s.remote)?ICPT_MINE:ICPT_AI;
   const m=Object.assign(mkThreat('icpt',p,dir.clone().multiplyScalar(60).add(s.vel),0.5,1),{side:s===me?'me':'en',owner:s,dir,speed:60,life:K.life,K,model,tgt,prevPos:p.clone()}); model.position.copy(p); scene.add(model); missiles.push(m);
   if(NET.lan&&s===me){ m.nid=netId(); netSend({t:'spI',id:m.nid,p:va(p),d:va(dir,r3),tg:tgt&&tgt.nid}); } return m; }
@@ -1587,7 +1596,7 @@ function updateTargetPanel(){
   let html=''; for(const [n,m] of sysLine(s)) if(m.dead||m.hp<m.mhp-0.5) html+=`<span>${n}</span><span style="color:${m.dead?'#ff5a4a':hpColor(m)}">${m.dead?'DESTROYED':Math.round(m.hp/m.mhp*100)+'%'}</span>`;
   if(!html) html='<span style="color:#3fae6a">Systems intact</span><span></span>';
   const tt=s.turrets.filter(t=>t.kind==='pdc'), wp=s.turrets.filter(t=>t.kind!=='pdc'), ca=crewAlive(s);
-  html+=`<span>Crew ${ca}/${s.crewN} · PDC ${tt.filter(t=>!t.mod.dead).length}/${tt.length} · guns ${wp.filter(t=>!t.mod.dead).length}/${wp.length}${s.noAmmo?' · no ammo':''}</span><span>CM ${s.cm??0}</span>`;
+  html+=`<span>Crew ${ca}/${s.crewN} · PDC ${tt.filter(t=>!t.mod.dead).length}/${tt.length} · guns ${wp.filter(t=>!t.mod.dead).length}/${wp.length}${s.noAmmo?' · no ammo':''}</span>`;
   $('modlist').innerHTML=html; $('integ').textContent=s.dead?'DESTROYED':Math.max(0,Math.round((s.integ??1)*100))+'%'; $('shipName').textContent=(lockP>=1?'':'LOCKING · ')+s.name.toUpperCase();
 }
 function updateOwnPanel(){
@@ -1615,8 +1624,8 @@ function updateHUD(dt){
   $('spd').textContent=Math.round(me.vel.length())+' m/s'+(lockTgt?' · closing '+Math.round(-tv.subVectors(lockTgt.vel,me.vel).dot(tv2.subVectors(lockTgt.group.position,me.group.position).normalize())):'');
   $('drv').textContent=me.coreDumped?'CORE DUMPED · thrusters only':hasDrive(me)?(me.gNow||0).toFixed(1)+' g · throttle '+Math.round((me.throttle||0)*100)+'%'+(me.retro?' · retro':''):'OFFLINE'; $('drvBar').style.width=(me.gNow||0)/12*100+'%';
   const rails=me.turrets.filter(t=>t.kind==='rail'); $('railSt').innerHTML=rails.map(t=>t.mod.dead?'<span style="color:#ff5a4a">✕</span>':t.cd>0?`<span style="color:#e0b23a">${t.cd.toFixed(1)}s</span>`:!t.inArc?'<span style="color:#888">no arc</span>':(lockTgt&&lockP>=1&&!t.onTgt)?'<span style="color:#e0b23a">slewing</span>':'<span style="color:#3fae6a">READY</span>').join(' · ');
-  $('torpSt').textContent=me.noAmmo?'magazine lost':me.ammo.torp+' left'+(NET.lan?'':' · '+me.ammo.icpt+' interceptors');
-  $('flightSt').textContent=missiles.filter(m=>m.alive&&m.side==='me'&&m.kind==='torp').length+' torpedoes'; $('cmSt').textContent=(me.cm??0)+' left · B';
+  $('torpSt').textContent=me.noAmmo?'magazine lost':me.ammo.torp+' left';
+  $('flightSt').textContent=missiles.filter(m=>m.alive&&m.side==='me'&&m.kind==='torp').length+' torpedoes'; $('cmSt').textContent=NET.lan?'none in duel':me.ammo.icpt+' left · B';
   $('lockline').innerHTML=(me.quad&&me.quad.some(q=>q.m.dead)&&hasSensors(me)?`<span style="color:#ff7a5a">BLIND: ${me.quad.filter(q=>q.m.dead).map(q=>q.m.name.split(' ')[0].toUpperCase()).join(', ')}</span><br>`:'')+(!hasSensors(me)?'<span style="color:#ff5a4a">SENSORS DOWN · NO LOCK</span>':lockTgt?(lockP>=1?`<span style="color:#ff5a48">LOCKED · ${(lockTgt.group.position.distanceTo(me.group.position)/1000).toFixed(1)} km</span>`:`<span style="color:#ffcf8a">LOCKING ${Math.round(lockP*100)}%</span>`):'<span style="color:#888">NO LOCK · press T</span>');
   // boresight (where the bow points) and the railgun lead pip
   { const b=screenOf(tv2.copy(me.group.position).addScaledVector(fwdOf(me,tv3),20000)); const el=$('boresight'); el.style.display=b.behind||state!=='fly'?'none':''; el.style.left=b.x+'px'; el.style.top=b.y+'px'; }
@@ -1651,10 +1660,9 @@ function updateHUD(dt){
   for(const [d,gs] of dg){ const sc=screenOf(desigPos(d)); if(sc.behind) continue; const el=poolEl(tkPool,j++,'tk'); el.style.display=''; el.style.left=sc.x+'px'; el.style.top=(sc.y+18)+'px'; el.className='tk pdc'; el.style.opacity=''; el.firstChild.textContent='PDC '+gs.join(',')+(pdcMode==='auto'?' (auto)':''); }
   for(;j<tkPool.length;j++) tkPool[j].style.display='none';
   const inbL=missiles.filter(m=>m.alive&&m.kind==='torp'&&m.side==='en'&&m.tgt===me&&!m.decoy&&!m.lost&&!blindTo(me,m.pos)), inb=inbL.length;
-  // the nearest live inbound torpedo: its range and your aspect to it (notched when you cross its line of sight near 90 degrees)
+  // the nearest live inbound torpedo: its range
   let wtxt=''; if(state==='fly'&&inb){ let nm=null, nd=1e18; for(const m of inbL){ const d=m.pos.distanceTo(me.group.position); if(d<nd){ nd=d; nm=m; } }
-    const n=notchOf(me,nm), col=n.slow?'#ff9a6a':n.p>=0.9?'#7ae08a':n.p>0?'#ffcf8a':'#ff9a6a', st=n.slow?'TOO SLOW TO NOTCH':n.p>=0.9?'NOTCHED':'ASPECT '+Math.round(n.ang)+'°';
-    wtxt=`${inb} INBOUND · ${(nd/1000).toFixed(nd<10000?1:0)} km · <span style="color:${col}">${st}</span>`+(me.pdcTracking?' · PDCs':''); }
+    wtxt=`${inb} INBOUND · ${(nd/1000).toFixed(nd<10000?1:0)} km`+(me.pdcTracking?' · PDCs':''); }
   $('warn').innerHTML=wtxt;
   drawRWR();
 }
@@ -1846,7 +1854,7 @@ function onKey(code){
   if(code==='KeyX'&&me){ me.throttle=0; orbit.recenter=true; msg('Throttle cut','#bfe4ff',0.8); }
   if(code==='KeyG'){ pdcMode=pdcMode==='auto'?'manual':'auto'; msg('PDCs: '+pdcMode.toUpperCase()+(pdcMode==='manual'?' · R designates targets':' · defending against torpedoes'),'#7ae08a',1.6); }
   if(code==='KeyF') launchTorp();
-  if(code==='KeyB'&&me){ if(!dropCM(me)) msg(me.cm>0?'Decoy launcher cycling':'No countermeasures left','#ffcf8a',1); }
+  if(code==='KeyB'&&me) launchInterceptor();
   if(code==='KeyV'){ camMode=camMode==='chase'?'target':'chase'; msg(camMode==='chase'?'Chase camera':'Target camera','#bfe4ff',1); }
 }
 $('startBtn').onclick=()=>startGame(); $('invPitch').checked=invPitch; $('invPitch').onchange=e=>setInvPitch(e.target.checked); $('invPitch2').checked=invPitch; $('invPitch2').onchange=e=>setInvPitch(e.target.checked); $('nextBtn').onclick=()=>{ if(NET.lan) lanRematch(); else nextWave(); }; $('againBtn').onclick=()=>{ if(NET.lan) lanRematch(); else startGame(); }; $('resumeBtn').onclick=()=>togglePause();
@@ -1862,7 +1870,7 @@ function update(dt){
   for(const s of allShips()) updateShipCommon(s,dt);
   updateMissiles(dt); for(const m of missiles){ pushHist(m); m.trail=m.trail||[]; if(!m.trail.length||simT-m.trail[m.trail.length-1].t>=0.25) m.trail.push({t:simT,p:m.pos.clone()}); while(m.trail.length&&m.trail[0].t<simT-30) m.trail.shift(); }
   // point defense aims once ships and missiles have all moved, so every position it uses is from the same instant
-  if(state==='fly'||state==='dead'){ for(const s of allShips()) if(!s.dead&&!s.remote) updateDefense(s,dt); } /* record after moving, so the timestamp matches the position */ updateBullets(dt); updateSlugs(dt); updateDecoys(dt); updateDebris(dt); updateFireballs(dt); updateCores(dt);
+  if(state==='fly'||state==='dead'){ for(const s of allShips()) if(!s.dead&&!s.remote) updateDefense(s,dt); } /* record after moving, so the timestamp matches the position */ updateBullets(dt); updateSlugs(dt);  updateDebris(dt); updateFireballs(dt); updateCores(dt);
   for(const b of boomLights){ b.t+=dt; b.l.intensity=b.t<b.max?b.I*(1-b.t/b.max):0; }
   fx.update(dt); smoke.update(dt);
   if(NET.lan){ netTick(dt); lanEnd(dt); }
@@ -1993,7 +2001,7 @@ function lanRematch(){ if(!NET.on){ msg('No duel link','#ff9a4a',2); return; } i
 // with the same compartments in the same order, which is how damage is reported across the link
 function seeded(seed,fn){ const R=Math.random; let a=seed>>>0; Math.random=()=>{ a=(a+0x6D2B79F5)>>>0; let t=a; t=Math.imul(t^(t>>>15),t|1); t^=t+Math.imul(t^(t>>>7),t|61); return ((t^(t>>>14))>>>0)/4294967296; };
   try{ return fn(); } finally{ Math.random=R; } }
-function setupCommandShip(s){ addQuadSensors(s); s.ammo={torp:30,icpt:40}; for(const t of s.turrets) if(t.kind==='pdc'){ t.range=25000; t.bs=4000; } s.angV=new V3(); s.thr=0; s.gNow=0; }
+function setupCommandShip(s){ addQuadSensors(s); s.ammo={torp:30,icpt:ICPT_N}; for(const t of s.turrets) if(t.kind==='pdc'){ t.range=25000; t.bs=4000; } s.angV=new V3(); s.thr=0; s.gNow=0; }
 const LAN_D=200000, LAN_NAMES=["Destroyer 'Resolute'","Destroyer 'Meridian'"];
 function startLan(seeds){
   initAudio(); if(mapOpen) toggleMap(); clearScene(); NET.lan=true; NET.seeds=seeds; NET.endT=-1; NET.nid=0; NET.oppDead=false;
@@ -2050,7 +2058,6 @@ function netRecv(o){
     case 'hp': { NET.apply=true; try{ withShip(opp,()=>{ for(const [i,hp,d] of o.h){ const m=opp.mods[i]; if(!m||m.dead) continue;
           if(d){ m.hp=0; destroyModule(m); } else if(hp<m.hp-0.5){ damageModule(m,(m.hp-hp)/(m.dmgMul||1)); if(!m.dead) m.hp=hp; } } }); } finally{ NET.apply=false; }
       opp.integ=o.ig; break; }
-    case 'cm': { const d=dropCM(opp,true); if(!d) break; opp.cm=Math.max(0,(opp.cm??CM_N)-1); d.p.copy(v3a(o.p)); d.v.copy(v3a(o.v)); for(const id of o.ids){ const m=missiles.find(x=>x.nid===id&&x.alive); if(m) m.decoy=d; } break; }
     case 'die': if(!opp.dead){ NET.die=true; try{ withShip(opp,()=>killShip(o.r)); } finally{ NET.die=false; } } break;
   }
 }
@@ -2125,38 +2132,7 @@ function shipAudio(dt){
   SND.rcs.g.gain.setTargetAtTime(SND.rcsLvl>0.03?0.05+0.13*SND.rcsLvl:0,t,0.03); SND.rcs.bp.frequency.setTargetAtTime(2000+1400*SND.rcsLvl,t,0.05);
 }
 
-// ================= countermeasures =================
-// Every ship carries 10 decoys. A decoy only pulls a torpedo off if the ship is NOTCHING it: moving across the torpedo's line of sight
-// at close to 90 degrees (measured in the frame the torpedo was launched from, and at 100 m/s or more), so its seeker sees almost no
-// closing motion from the ship and takes the decoy instead. Within ~10 degrees of a perfect beam aspect every torpedo in reach is
-// fooled; the chance falls to nothing by ~25 degrees off. Torpedoes within 1.5 km are committed and ignore decoys.
-const CM_N=10, CM_LIFE=6, CM_MINV=100, CM_MIN_R=1500; let decoys=[];
-// aspect is measured with your velocity in the battle's rest frame (the 'ground' the radar sees you against: the same frame the HUD
-// velocity vector and the map use), against the line of sight from the torpedo to you: 90 degrees is beaming it
-function notchOf(s,m){ const los=_cn1.subVectors(s.group.position,m.pos).normalize(), v=_cn2.copy(s.vel), sp=v.length();
-  const ang=sp>1?Math.acos(clamp(v.dot(los)/sp,-1,1))*180/Math.PI:90; if(sp<CM_MINV) return {p:0,ang,slow:true};
-  return {p:clamp((0.42-Math.abs(v.dot(los)/sp))/0.25,0,1),ang,slow:false}; }
-const _cn1=new V3(), _cn2=new V3();
-function dropCM(s,fromNet){
-  if(!s||s.dead) return null; if(!fromNet){ if((s.cm??0)<=0||(s.cmT||0)>0) return null; s.cm--; s.cmT=0.6; }
-  const back=fwdOf(s,new V3()).negate(), p=s.group.position.clone().addScaledVector(back,s.L*0.45), v=s.vel.clone().addScaledVector(back,45).add(new V3(rnd(-20,20),rnd(-20,20),rnd(-20,20)));
-  const d={p,v,t:CM_LIFE,owner:s}; decoys.push(d); if(camDist(p)<6000) boom(p,0.35);
-  if(fromNet) return d;
-  let fooled=0; const ids=[];
-  for(const m of missiles){ if(!m.alive||m.kind!=='torp'||m.tgt!==s||m.decoy||m.lost) continue; if(m.pos.distanceTo(s.group.position)<CM_MIN_R) continue;
-    if(Math.random()<notchOf(s,m).p){ m.decoy=d; fooled++; if(m.nid) ids.push(m.nid); } }
-  if(s===me){ sfx.decoy&&sfx.decoy(); if(NET.lan) netSend({t:'cm',p:va(p),v:va(v),ids}); }
-  return d; }
-function updateDecoys(dt){
-  for(let i=decoys.length-1;i>=0;i--){ const d=decoys[i]; d.t-=dt; d.p.addScaledVector(d.v,dt);
-    if(d.t>0&&camDist(d.p)<15000&&Math.random()<0.9){ const k=d.t/CM_LIFE; fx.spawn(d.p.x,d.p.y,d.p.z,rnd(-6,6),rnd(-6,6),rnd(-6,6),rnd(0.15,0.4),rnd(1.5,3)*(0.5+k),0.4,[1,0.95,0.8,1],[1,0.6,0.2,0],0.6); }
-    if(d.t<=0){ decoys.splice(i,1); for(const m of missiles) if(m.decoy===d){ m.decoy=null; m.lost=true; } } } }
-// enemy ships drop decoys at your torpedoes when they are notching them, and sometimes in desperation when one is close
-function aiCountermeasures(s,dt){ if(!(s.cm>0)||(s.cmT||0)>0) return;
-  for(const m of missiles){ if(!m.alive||m.kind!=='torp'||m.tgt!==s||m.decoy||m.lost) continue; const d=m.pos.distanceTo(s.group.position); if(d>15000||d<CM_MIN_R) continue;
-    // each torpedo is judged once as it comes inside 12 km: the crew spots the chance only some of the time (more often in later engagements)
-    if(m.aiCm===undefined&&d<12000) m.aiCm=Math.random()<Math.min(0.85,0.45+wave*0.05);
-    const n=notchOf(s,m); if((m.aiCm&&n.p>0.45)||(d<4000&&Math.random()<dt*0.4)){ dropCM(s); return; } } }
+let decoys=[]; // (countermeasures were removed; kept empty so old draw loops stay harmless)
 // title: a hostile cruiser drifting in the dark
 enemies=[spawnShip(LEVELS[3],new V3(0,0,0),new Q().setFromAxisAngle(UP,0.6),new V3(0,0,0))];
 $('loading').remove(); setState('title');
