@@ -77,6 +77,12 @@
   kbd{background:#142030;border:1px solid #30587a;border-radius:4px;padding:0 6px;font-family:inherit;font-size:12.5px;color:#fff}
   button.go{pointer-events:auto;margin-top:12px;background:#1f7ad0;color:#fff;border:0;border-radius:6px;padding:11px 30px;font-size:16px;font-weight:700;letter-spacing:.1em;cursor:pointer;box-shadow:0 0 18px rgba(60,150,255,.45)}
   button.go:hover{background:#2a8ae6}
+  #engList{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px;margin:14px 0 4px;text-align:left}
+  button.eng{position:relative;pointer-events:auto;background:#0d2236;border:1px solid #2a6a9a;border-radius:6px;color:#cfd4dc;padding:8px 10px;cursor:pointer;font:12px system-ui;text-align:left;line-height:1.3}
+  button.eng:hover{background:#163a5a;border-color:#4a9ad8}
+  button.eng b{display:block;font-size:15px;color:#fff;margin-bottom:2px}
+  button.eng.won{border-color:#3a8a5a}
+  button.eng i{position:absolute;right:8px;top:6px;font-style:normal;color:#7ae08a;font-weight:700}
   button.go.alt{background:#163a5a} button.go.alt:hover{background:#1f5080} button.go.small{padding:7px 18px;font-size:13px}
   #lan{max-height:92vh;overflow-y:auto}
   #lan textarea{width:100%;box-sizing:border-box;background:#06101a;color:#bfe4ff;border:1px solid #2a6a9a;border-radius:6px;font:11px ui-monospace,Menlo,monospace;padding:8px;resize:vertical;word-break:break-all}
@@ -157,6 +163,12 @@
     </div>
     <label class="opt"><input type="checkbox" id="invPitch"> Inverted pitch (W noses down)</label><br>
     <button class="go" id="startBtn">TAKE COMMAND</button> <button class="go alt" id="lanBtn">1v1 DUEL</button>
+  </div>
+  <div class="panel hidden" id="eng">
+    <h2>Engagements</h2>
+    <p>Choose where to start. Winning one moves you on to the next; a tick marks the ones you have won.</p>
+    <div id="engList"></div>
+    <button class="go alt small" id="engBack">BACK</button>
   </div>
   <div class="panel hidden" id="lan">
     <h2>1v1 duel</h2>
@@ -936,7 +948,7 @@ function setInvPitch(v){ invPitch=v; try{ localStorage.setItem('tbc_invpitch',v?
 const camPos=new V3(0,200,600), camLook=new V3(), camUp=new V3(0,1,0); let orbitA=0;
 const MUN={nuke:{radius:190,dmg:950}};
 const RAIL={pen:999,dmg:210,radius:10}, TORP={pen:46,dmg:170,radius:26};
-const TORP_DV=Infinity, TORP_LATDV_MINE=Infinity, TORP_LATDV_AI=Infinity, /* torpedoes burn for their whole flight */ RAIL_V=40000, /* 40 km/s: about 5 s to cross a 200 km duel */ RAIL_LIFE=12, /* s: rounds fly out to ~480 km */ TORP_G=30, /* enemy (AI) torpedo burn, g */ MY_TORP_G=25, TORP_LAT=60, ENEMY_TORP_LAT=50, LOCK_RANGE=600000, LOCK_TIME=0, RAIL_RELOAD=1.5;
+const TORP_DV=Infinity, TORP_LATDV_MINE=Infinity, TORP_LATDV_AI=Infinity, /* torpedoes burn for their whole flight */ RAIL_V=40000, /* 40 km/s: about 5 s to cross a 200 km duel */ RAIL_LIFE=12, /* s: rounds fly out to ~480 km */ TORP_G=75, MY_TORP_G=75, TORP_MAIN_G=75, /* every torpedo burns its main drive at 75 g along its nose (a test value) */ TORP_TURN=3, /* rad/s the nose can swing */ TORP_LAT=60, ENEMY_TORP_LAT=50, LOCK_RANGE=600000, LOCK_TIME=0, RAIL_RELOAD=1.5;
 const PLAYER_DEF={noRad:true,name:'Destroyer',style:'destroyer',L:200,pdc:12,flak:0,mis:2,rail:2,turn:0.95,smart:0.5,acc:0.005,slew:2.8,lag:0.12,player:true};
 const WAVES=[[0],[1],[0,0],[2],[1,2],[3],[2,2],[4],[3,1],[4,2]];
 function waveShips(i){ if(i<WAVES.length) return WAVES[i]; const n=2+Math.min(3,(i-WAVES.length)>>1); return Array.from({length:n},()=>Math.floor(rnd(1,5))); }
@@ -1011,7 +1023,7 @@ const ENEMY_RAILS={Corvette:1,Frigate:1,Destroyer:1,Cruiser:2,Battleship:2};
 function spawnShip(def,pos,quat,vel){ if(def.rail===undefined) def={...def,rail:ENEMY_RAILS[def.name]??2}; const s=makeShip(def); s.group.position.copy(pos); s.group.quaternion.copy(quat); s.vel=vel.clone(); s.group.updateMatrixWorld(true);
   addCrew(s); addArmorZones(s); addShipJets(s);
   for(const t of s.turrets) if(t.kind==='pdc') t.slew*=5; // fast-slewing mounts, so the guns can stay on fast, close torpedoes
-  if(!def.player) for(const t of s.turrets) if(t.kind==='pdc') t.range=8000;
+  if(!def.player) for(const t of s.turrets) if(t.kind==='pdc'){ t.range=15000; t.bs=3000; } // hostile PDCs: 15 km reach, 3 km/s rounds, same predictive fire control as yours
   s.ai={R0:rnd(8000,12000),jinkT:0,jink:new V3(),railT:rnd(4,8),torpT:rnd(6,12)}; s.integ=1; return s; }
 function buildWave(i){
   clearScene();
@@ -1196,9 +1208,16 @@ function updateEnemyShip(s,dt){
     const side=new V3(rnd(-1,1),rnd(-1,1),rnd(-1,1)); side.addScaledVector(toN,-side.dot(toN)).normalize(); ai.side=side; ai.g=rnd(5,10)*Math.min(1.4,lvl); ai.lat=rnd(2,4)*Math.min(1.3,lvl); }
   if(!ai.side){ ai.side=new V3(0,1,0).addScaledVector(toN,-toN.y).normalize(); ai.g=3; }
   let face=toN.clone(), burnDir=null, burnG=0;
-  if(ev&&tti<9){ const u=tv3.subVectors(ev.vel,s.vel).normalize(); ai.jinkT=(ai.jinkT||0)-dt;
-    if(ai.jinkT<=0||!ai.jink){ ai.jinkT=rnd(1,2); ai.jink=new V3(rnd(-1,1),rnd(-1,1),rnd(-1,1)); ai.jink.addScaledVector(u,-ai.jink.dot(u)).normalize(); }
-    face=ai.jink.clone(); burnDir=ai.jink; burnG=10; }
+  // outmaneuvering torpedoes: once one is inside ~30 s, turn across its line of sight (beam it) and burn at full power in a steady
+  // direction, building sideways speed that its guidance has to keep correcting for; with ~2 s to go, break hard the other way so
+  // the last correction comes too late for it. The beam side follows any sideways speed the ship already has.
+  const evading=ev&&tti<30;
+  if(evading){ const los=tv3.subVectors(g.position,ev.pos).normalize();
+    if(ai.evT!==ev){ ai.evT=ev; ai.broke=false; const rv=new V3().subVectors(s.vel,ev.vel); rv.addScaledVector(los,-rv.dot(los));
+      ai.jink=rv.length()>60?rv.normalize():new V3(rnd(-1,1),rnd(-1,1),rnd(-1,1)); }
+    if(!ai.broke&&tti<2.2){ ai.broke=true; ai.jink.negate(); }
+    ai.jink.addScaledVector(los,-ai.jink.dot(los)).normalize();
+    face=ai.jink.clone(); burnDir=ai.jink; burnG=12; }
   else if(ai.mode==='orbit'){ face=ai.side.clone(); burnDir=ai.side; burnG=ai.g; ai.side.addScaledVector(toN,-ai.side.dot(toN)).normalize(); }
   else if(ai.mode==='close'){ face=toN.clone(); burnDir=toN; burnG=relV.dot(toN)>vApp?0:Math.max(ai.g,dist>30000?4:0); }
   else if(ai.mode==='open'){ face=toN.clone().negate(); burnDir=face; burnG=-relV.dot(toN)>350?0:ai.g; }
@@ -1217,12 +1236,12 @@ function updateEnemyShip(s,dt){
   if(drive&&burnDir&&burnG>0){ const al=fwdOf(s,tv2).dot(burnDir); if(al>0.55){ s.evT=Math.min(1,(s.evT||0)+dt/0.5); acc.copy(fwdOf(s,tv2)).multiplyScalar(burnG*s.evT*Math.min(1,(al-0.55)/0.3)); } // lights the drive partway through the turn, building to full power as it lines up else s.evT=Math.max(0,(s.evT||0)-dt*2);
   }
   else s.evT=Math.max(0,(s.evT||0)-dt*2);
-  if(drive&&ev&&tti<9){ // gimballed drive and thrusters push sideways at once while the main drive swings round to burn at full power
-    s.dodgeT=Math.min(1,(s.dodgeT||0)+dt/0.5); acc.addScaledVector(ai.jink,3*s.dodgeT); } else s.dodgeT=Math.max(0,(s.dodgeT||0)-dt);
+  if(drive&&evading){ // gimballed drive and thrusters push sideways at once while the main drive swings round to burn at full power
+    s.dodgeT=Math.min(1,(s.dodgeT||0)+dt/0.4); acc.addScaledVector(ai.jink,(ai.broke?6:4)*s.dodgeT); } else s.dodgeT=Math.max(0,(s.dodgeT||0)-dt);
   if(drive&&ai.rdodge){ const r=ai.rdodge; r.delay-=dt; if(r.delay<=0){ r.t-=dt; acc.addScaledVector(r.dir,r.g); if(r.t<=0) ai.rdodge=null; } }
   // maneuvering thrusters: on top of the main drive, every hostile keeps sliding sideways across your line of sight (the direction
   // changes with each new flight mode), so they never sit still to be shot at
-  if(drive&&!(ev&&tti<9)){ s.latT=Math.min(1,(s.latT||0)+dt/0.8); const tr=tv3.copy(relV).addScaledVector(toN,-relV.dot(toN)); // sideways speed relative to you: bled off once it passes ~1.2 km/s
+  if(drive&&!evading){ s.latT=Math.min(1,(s.latT||0)+dt/0.8); const tr=tv3.copy(relV).addScaledVector(toN,-relV.dot(toN)); // sideways speed relative to you: bled off once it passes ~1.2 km/s
     if(tr.length()>1200) tr.normalize().negate(); else tr.copy(ai.side).addScaledVector(toN,-ai.side.dot(toN)).normalize(); acc.addScaledVector(tr,(ai.lat||2.5)*s.latT); }
   if(acc.length()>16) acc.setLength(16);
   s.gNow=drive?acc.length():0; if(drive) s.vel.addScaledVector(acc,9.81*dt);
@@ -1283,12 +1302,11 @@ function assignPdcs(s,foes){
   return out;
 }
 // forward-simulate an enemy torpedo's homing flight (the same guidance it really uses) from a sensed state, T seconds ahead
-function predictTorp(m,h,T){
-  const v0=m.v0||new V3(), lat0={v:m.latDv??1e9}, age=simT-h.t, p=h.p.clone(), v=h.v.clone(), tgt=me, tp=(m.aimOff?new V3().fromArray(m.aimOff).applyMatrix4(tgt.group.matrixWorld):tgt.group.position.clone()).addScaledVector(tgt.vel,-age), tvl=tgt.vel, steps=Math.min(80,Math.max(4,Math.ceil(T/0.08))), dt=T/steps, AM=(m.pl?TORP_LAT:ENEMY_TORP_LAT)*9.81, G=(m.pl?MY_TORP_G:TORP_G)*9.81, rel=new V3(), relv=new V3(), a=new V3();
+function predictTorp(m,h,T,tgt=me){
+  const age=simT-h.t, p=h.p.clone(), v=h.v.clone(), tp=(m.aimOff?new V3().fromArray(m.aimOff).applyMatrix4(tgt.group.matrixWorld):tgt.group.position.clone()).addScaledVector(tgt.vel,-age), tvl=tgt.vel, steps=Math.min(80,Math.max(4,Math.ceil(T/0.08))), dt=T/steps, G=TORP_MAIN_G*9.81, rel=new V3(), relv=new V3(), a=new V3();
   for(let i=0;i<steps;i++){ rel.subVectors(tp,p); const dist=rel.length(); if(dist<1) break; const los=rel.clone().divideScalar(dist); relv.subVectors(tvl,v);
-    const close=Math.max(80,-rel.dot(relv)/dist), tgo=Math.max(0.05,dist/close); a.copy(rel).addScaledVector(relv,tgo).multiplyScalar(3/(tgo*tgo)); a.addScaledVector(los,-a.dot(los)); if(a.length()>AM) a.setLength(AM);
-    if(lat0.v>0) lat0.v-=a.length()*dt; else a.set(0,0,0);
-    if(v.distanceTo(v0)<TORP_DV) a.addScaledVector(los,G); v.addScaledVector(a,dt); p.addScaledVector(v,dt); tp.addScaledVector(tvl,dt); }
+    const close=Math.max(80,-rel.dot(relv)/dist), tgo=Math.max(0.05,dist/close); a.copy(rel).addScaledVector(relv,tgo).multiplyScalar(3/(tgo*tgo)); a.addScaledVector(los,-a.dot(los)); if(a.length()>G*0.97) a.setLength(G*0.97);
+    a.addScaledVector(los,Math.sqrt(Math.max(0,G*G-a.lengthSq()))); v.addScaledVector(a,dt); p.addScaledVector(v,dt); tp.addScaledVector(tvl,dt); }
   return p;
 }
 function updateDefense(s,dt){
@@ -1317,13 +1335,13 @@ function updateDefense(s,dt){
     if(shipTgt) t.target=shipTgt;
     const h=shipTgt?{t:simT,p:shipTgt.group.position,v:shipTgt.vel,a:shipTgt.accEst||new V3()}:sensed(best,s===me?s.def.lag*0.6+s.lagAdd:(s.def.lag*0.25+s.lagAdd*0.5)), age=simT-h.t;
     const mv=muzzleVel(s,t), rv=new V3().subVectors(h.v,mv), useA=true; let tof=t.wp.distanceTo(h.p)/t.bs; const aim=new V3();
-    if(s===me&&best&&best.kind==='torp'){
-      // predictive fire control: fly the torpedo's own guidance forward (12 g sustainer toward us, homing on a collision course) to find where it will be when a round fired now arrives
+    if(best&&best.kind==='torp'){
+      // predictive fire control (every ship's PDCs use it): fly the torpedo's own guidance forward (12 g sustainer toward us, homing on a collision course) to find where it will be when a round fired now arrives
       // our own fire control tracks inbound torpedoes from their current state (the newest track update)
       const h1={t:simT,p:best.pos,v:best.vel,a:best.acc}, age1=0;
       // solve for the flight time T at which a round fired now meets the torpedo: g(T)=|P(T)-muzzle-mv*T|/bs - T = 0 (secant method;
       // plain fixed-point iteration converges far too slowly when the torpedo is nearly as fast as the round)
-      const g=T=>{ const P=predictTorp(best,h1,age1+T); return [tv2.subVectors(P,t.wp).addScaledVector(mv,-T).length()/t.bs-T,P]; };
+      const g=T=>{ const P=predictTorp(best,h1,age1+T,s); return [tv2.subVectors(P,t.wp).addScaledVector(mv,-T).length()/t.bs-T,P]; };
       // g(0)>0 (the round has not gone anywhere yet); bracket the first sign change by stepping out from a closing-speed guess, then
       // refine with false position. A torpedo closing faster than the rounds fly (6+ km/s) meets them well short of where it is now
       const d0=t.wp.distanceTo(h1.p), cl0=Math.max(0,-tv3.subVectors(h1.v,mv).dot(tv2.subVectors(h1.p,t.wp))/Math.max(d0,1)), Tmax=t.range/t.bs*1.5;
@@ -1340,7 +1358,7 @@ function updateDefense(s,dt){
     if(t.kind==='pdc'){
       // each gun fires in bursts with short pauses, on its own random rhythm so the mounts are never in step
       if(t.bph===undefined){ t.bOn=Math.random()<0.5; t.bph=rnd(0,0.6); } t.bph-=dt; if(t.bph<=0){ t.bOn=!t.bOn; t.bph=t.bOn?rnd(0.35,0.8):rnd(0.15,0.4); }
-      const urgent=s===me&&best&&best.kind==='torp'&&tof<90&&best.vel.distanceTo(s.vel)>2500; // a very fast torpedo gives one short window: no pauses
+      const urgent=best&&best.kind==='torp'&&tof<90&&best.vel.distanceTo(s.vel)>2500; // a very fast torpedo gives one short window: no pauses
       if(t.cd<=0&&ang<0.06&&(t.bOn||urgent)&&tof<90){ t.bt-=dt; while(t.bt<=0){ t.bt+=0.0125*Math.max(1,s.gapMul); fireRound(s,t,t.aim,s.def.acc*0.35*s.accMul,false,0); } if(s===me) tracking=true; }
       else t.bt=Math.max(t.bt,0);
     } else if(t.cd<=0&&ang<0.05&&!s.noAmmo){ t.cd=1.5*s.gapMul; for(let i=0;i<3;i++) fireRound(s,t,t.aim,0.012,true,tof*rnd(0.95,1.05)); sfx.flak(clamp(1-camDist(t.wp)/2500,0.05,1)); }
@@ -1457,6 +1475,7 @@ function spreadOff(m,tp,tvel){ if(m.spA===undefined){ m.spA=(m.nid?jinkRand(m.ni
   const off=Math.min(SPREAD.max,SPREAD.k*m.spF*d)*Math.min(1,(tgo-SPREAD.in)/(SPREAD.out-SPREAD.in)), u=_sp2.crossVectors(rel,Math.abs(rel.y)<0.9?UP:XA).normalize();
   tp.addScaledVector(u,Math.cos(m.spA)*off); u.crossVectors(rel,u); tp.addScaledVector(u,Math.sin(m.spA)*off); }
 function jinkRand(id,k){ let h=2166136261; const str=id+':'+k; for(let i=0;i<str.length;i++){ h^=str.charCodeAt(i); h=Math.imul(h,16777619); } h^=h>>>13; h=Math.imul(h,0x5bd1e995); h^=h>>>15; return (h>>>0)/4294967296; }
+const _tm1=new V3();
 function updateTorp(m,dt){
   const tgt=m.tgt, dec=m.decoy, guided=!m.lost&&(dec||tgt&&!tgt.dead&&(m.side==='en'?(!m.pl||(!m.owner.dead&&hasSensors(m.owner))):(me&&!me.dead&&hasSensors(me))));
   const fwd=m.dir; m.armT-=dt;
@@ -1472,13 +1491,14 @@ function updateTorp(m,dt){
     m.ft=(m.ft||0)+dt; const JK=JINK;
     if(NET.lan&&!dec&&m.nid&&dist<JK.r&&tgo>JK.stop){ const k=Math.floor(m.ft/JK.T), th=jinkRand(m.nid,0)*TAU+k*Math.PI+(jinkRand(m.nid,k)-0.5)*1.6, u=_jk1.crossVectors(los,Math.abs(los.y)<0.9?UP:XA).normalize(), w=_jk2.crossVectors(los,u);
       acc.addScaledVector(u,Math.cos(th)*JK.g*9.81).addScaledVector(w,Math.sin(th)*JK.g*9.81); }
-    const am=acc.length(), AM=(m.side==='en'&&!m.pl?ENEMY_TORP_LAT:TORP_LAT)*9.81; if(am>AM) acc.multiplyScalar(AM/am);
-    // steering draws on a small separate reserve; once it is spent the torpedo can no longer correct its course
+    // main drive: the torpedo steers by pointing its nose and burns 75 g along it. The guidance's sideways demand sets how far off the
+    // line of sight the nose points; whatever thrust is left over drives it along the line of sight
+    const G=TORP_MAIN_G*9.81; if(acc.length()>G*0.97) acc.setLength(G*0.97);
     if(m.latDv>0) m.latDv-=acc.length()*dt; else acc.set(0,0,0);
-    // the main burn runs only until the torpedo is ~1000 m/s faster than the ship that launched it, then it coasts
-    m.burning=m.vel.distanceTo(m.v0)<TORP_DV; if(m.burning) acc.addScaledVector(los,(m.side==='me'||m.pl?MY_TORP_G:TORP_G)*9.81);
-    m.vel.addScaledVector(acc,dt); fwd.lerp(los,Math.min(1,dt*4)).normalize();
-  } else { m.burning=m.vel.distanceTo(m.v0)<TORP_DV; if(m.burning) m.vel.addScaledVector(fwd,(m.side==='me'||m.pl?MY_TORP_G:TORP_G)*9.81*dt*0.5); }
+    m.burning=true; acc.addScaledVector(los,Math.sqrt(Math.max(0,G*G-acc.lengthSq())));
+    const want=_tm1.copy(acc).normalize(), ang=fwd.angleTo(want); if(ang>1e-5) fwd.lerp(want,Math.min(1,TORP_TURN*dt/ang)).normalize();
+    m.vel.addScaledVector(fwd,G*dt);
+  } else { m.burning=true; m.vel.addScaledVector(fwd,TORP_MAIN_G*9.81*dt); }
   m.pos.addScaledVector(m.vel,dt);
   m.model.quaternion.setFromUnitVectors(AX_NZ,fwd); const u=m.model.userData; u.p1.visible=u.p2.visible=m.burning; u.p1.scale.set(u.r,u.r,6+Math.random()*2); u.p2.scale.set(u.r*1.6,u.r*1.6,10+Math.random()*3);
   if(m.burning&&camDist(m.pos)<6000&&Math.random()<0.6){ tv.copy(fwd).negate(); fx.spawn(m.pos.x+tv.x*3,m.pos.y+tv.y*3,m.pos.z+tv.z*3,tv.x*40,tv.y*40,tv.z*40,0.3,0.9,2,[1,0.7,0.35,0.9],[0.6,0.2,0.05,0],1); }
@@ -1546,7 +1566,7 @@ function updateCamera(dt){
       camPos.addScaledVector(me.vel,dt); camPos.lerp(want,1-Math.exp(-dt*(orbit.held?14:6)));
       camLook.copy(g.position).addScaledVector(fwd,L*2.5*(1-swung)); camUp.lerp(up,1-Math.exp(-dt*5)).normalize();
     }
-  } else if(state==='title'&&enemies[0]){
+  } else if((state==='title'||state==='eng')&&enemies[0]){
     orbitA+=dt*0.06; const s=me||enemies[0], c=s.group.position, R=s.L*1.9; const tgt=tv.set(c.x+Math.cos(orbitA)*R,c.y+R*0.3,c.z+Math.sin(orbitA)*R);
     camPos.lerp(tgt,1-Math.exp(-dt*2)); camLook.lerp(c,1-Math.exp(-dt*3)); camUp.lerp(UP,1-Math.exp(-dt*3)).normalize();
   }
@@ -1794,17 +1814,24 @@ function mapClick(x,y){ if(!mapOpen||state!=='fly'||!me) return false; let best=
   lockTgt=best; lockP=1; sfx.lock(); msg('Locked · '+best.name,'#ff6a5a',1.2); return true; }
 // ================= flow =================
 function setState(s){
-  state=s; for(const id of ['title','clear','over','pause','lan']) $(id).classList.add('hidden');
-  if(s==='title') $('title').classList.remove('hidden');
+  state=s; for(const id of ['title','clear','over','pause','lan','eng']) $(id).classList.add('hidden');
+  if(s==='title') $('title').classList.remove('hidden'); if(s==='eng') $('eng').classList.remove('hidden');
   if(s==='clear') $('clear').classList.remove('hidden');
   if(s==='over') $('over').classList.remove('hidden');
   if(s.startsWith('paused')) $('pause').classList.remove('hidden');
 }
-function startGame(){ NET.lan=false; NET.opp=null; $('nextBtn').textContent='NEXT ENGAGEMENT'; $('againBtn').textContent='NEW CAMPAIGN'; initAudio(); wave=0; score=0; kills=0; torpsFired=railsFired=railHits=torpHits=0; startWave(); }
+function startGame(w=0){ NET.lan=false; NET.opp=null; $('nextBtn').textContent='NEXT ENGAGEMENT'; $('againBtn').textContent='ENGAGEMENTS'; initAudio(); wave=w; score=0; kills=0; torpsFired=railsFired=railHits=torpHits=0; $('eng').classList.add('hidden'); startWave(); }
+// engagement menu: pick any engagement to start from (the ones you have won are ticked)
+let cleared=new Set(); try{ cleared=new Set(JSON.parse(localStorage.getItem('tbc_cleared')||'[]')); }catch(_){}
+function engOpen(){ setState('eng'); const box=$('engList'); box.innerHTML='';
+  const n=WAVES.length+1; for(let i=0;i<n;i++){ const b=document.createElement('button'); b.className='eng'+(cleared.has(i)?' won':'');
+    const names=i<WAVES.length?WAVES[i].map(k=>LEVELS[k].name):null, grp=names?Object.entries(names.reduce((o,x)=>(o[x]=(o[x]||0)+1,o),{})).map(([k,c])=>(c>1?c+'× ':'')+k).join(', '):'2–5 random hostiles, more each time';
+    b.innerHTML=`<b>${i<WAVES.length?i+1:(WAVES.length+1)+'+'}</b><span>${grp}</span>${cleared.has(i)?'<i>✓</i>':''}`; b.onclick=()=>startGame(i); box.appendChild(b); } }
+
 function startWave(){ if(mapOpen) toggleMap(); pdcMode='auto'; orbit.yaw=orbit.pitch=0; orbit.zoom=1; buildWave(wave); setState('fly'); camMode='chase'; deadT=0; clearT=-1;
   camPos.copy(me.group.position).add(new V3(-me.L*2,me.L*0.6,0)); msg('Engagement '+(wave+1)+': '+enemies.map(e=>e.def.name).join(', '),'#bfe4ff',3.5); msg('Press T to lock a target','#7ac8ff',3.5); }
 function waveWon(){
-  setState('clear'); const hull=Math.round((me.integ??1)*100); const bonus=Math.round(hull*20*(wave+1)); score+=bonus; saveBest();
+  setState('clear'); cleared.add(Math.min(wave,WAVES.length)); try{ localStorage.setItem('tbc_cleared',JSON.stringify([...cleared])); }catch(_){} const hull=Math.round((me.integ??1)*100); const bonus=Math.round(hull*20*(wave+1)); score+=bonus; saveBest();
   $('clTitle').textContent='Engagement '+(wave+1)+' won';
   $('clStats').innerHTML=`<span>Hostiles destroyed</span><span>${enemies.length}</span><span>Hull remaining</span><span>${hull}% (+${bonus.toLocaleString()})</span><span>Railgun hits</span><span>${railHits} / ${railsFired} fired</span><span>PDC hits on ships</span><span>${pdcShipHits.toLocaleString()}</span><span>Torpedo hits</span><span>${torpHits} / ${torpsFired} launched</span><span>Score</span><span>${Math.floor(score).toLocaleString()}</span>`;
 }
@@ -1847,7 +1874,8 @@ function onKey(code){
   if(code==='KeyM'&&(state==='fly'||state==='dead')){ toggleMap(); return; }
   if(code==='KeyP'||code==='Escape'){ if(NET.lan){ msg('No pause in a duel','#bfe4ff',1.2); return; } togglePause(); return; }
   if(code==='KeyI'){ setInvPitch(!invPitch); msg('Pitch: '+(invPitch?'inverted (W noses down)':'normal (W noses up)'),'#bfe4ff',1.4); return; }
-  if(state==='title'&&(code==='Enter'||code==='Space')){ startGame(); return; }
+  if(state==='title'&&(code==='Enter'||code==='Space')){ engOpen(); return; }
+  if(state==='eng'&&code==='Escape'){ setState('title'); return; }
   if(state==='clear'&&(code==='Enter'||code==='Space')){ if(NET.lan) lanRematch(); else nextWave(); return; }
   if(state==='over'&&(code==='Enter')&&overT>0.8){ if(NET.lan) lanRematch(); else startGame(); return; }
   if(state!=='fly') return;
@@ -1861,7 +1889,7 @@ function onKey(code){
   if(code==='KeyB'&&me) launchInterceptor();
   if(code==='KeyV'){ camMode=camMode==='chase'?'target':'chase'; msg(camMode==='chase'?'Chase camera':'Target camera','#bfe4ff',1); }
 }
-$('startBtn').onclick=()=>startGame(); $('invPitch').checked=invPitch; $('invPitch').onchange=e=>setInvPitch(e.target.checked); $('invPitch2').checked=invPitch; $('invPitch2').onchange=e=>setInvPitch(e.target.checked); $('nextBtn').onclick=()=>{ if(NET.lan) lanRematch(); else nextWave(); }; $('againBtn').onclick=()=>{ if(NET.lan) lanRematch(); else startGame(); }; $('resumeBtn').onclick=()=>togglePause();
+$('startBtn').onclick=()=>engOpen(); $('engBack').onclick=()=>setState('title'); $('invPitch').checked=invPitch; $('invPitch').onchange=e=>setInvPitch(e.target.checked); $('invPitch2').checked=invPitch; $('invPitch2').onchange=e=>setInvPitch(e.target.checked); $('nextBtn').onclick=()=>{ if(NET.lan) lanRematch(); else nextWave(); }; $('againBtn').onclick=()=>{ if(NET.lan) lanRematch(); else engOpen(); }; $('resumeBtn').onclick=()=>togglePause();
 
 // ================= main loop =================
 function resize(){ W=innerWidth; H=innerHeight; renderer.setSize(W,H,false); camera.aspect=W/H; camera.updateProjectionMatrix(); setParticleScale(); }
