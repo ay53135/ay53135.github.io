@@ -1304,9 +1304,11 @@ function assignPdcs(s,foes){
 // forward-simulate an enemy torpedo's homing flight (the same guidance it really uses) from a sensed state, T seconds ahead
 function predictTorp(m,h,T,tgt=me){
   const age=simT-h.t, p=h.p.clone(), v=h.v.clone(), tp=(m.aimOff?new V3().fromArray(m.aimOff).applyMatrix4(tgt.group.matrixWorld):tgt.group.position.clone()).addScaledVector(tgt.vel,-age), tvl=tgt.vel, steps=Math.min(80,Math.max(4,Math.ceil(T/0.08))), dt=T/steps, G=TORP_MAIN_G*9.81, rel=new V3(), relv=new V3(), a=new V3();
-  for(let i=0;i<steps;i++){ rel.subVectors(tp,p); const dist=rel.length(); if(dist<1) break; const los=rel.clone().divideScalar(dist); relv.subVectors(tvl,v);
+  const ap=new V3(), nose=(m.dir||new V3(1,0,0)).clone();
+  for(let i=0;i<steps;i++){ ap.copy(tp); if(m.spA!==undefined&&!m.decoy) spreadOff(m,ap,tvl,p,v); rel.subVectors(ap,p); const dist=rel.length(); if(dist<1) break; const los=rel.clone().divideScalar(dist); relv.subVectors(tvl,v);
     const close=Math.max(80,-rel.dot(relv)/dist), tgo=Math.max(0.05,dist/close); a.copy(rel).addScaledVector(relv,tgo).multiplyScalar(3/(tgo*tgo)); a.addScaledVector(los,-a.dot(los)); if(a.length()>G*0.97) a.setLength(G*0.97);
-    a.addScaledVector(los,Math.sqrt(Math.max(0,G*G-a.lengthSq()))); v.addScaledVector(a,dt); p.addScaledVector(v,dt); tp.addScaledVector(tvl,dt); }
+    a.addScaledVector(los,Math.sqrt(Math.max(0,G*G-a.lengthSq()))).normalize(); const ang=nose.angleTo(a); if(ang>1e-5) nose.lerp(a,Math.min(1,TORP_TURN*dt/ang)).normalize(); // the nose swings at a limited rate, as in flight
+    v.addScaledVector(nose,G*dt); p.addScaledVector(v,dt); tp.addScaledVector(tvl,dt); }
   return p;
 }
 function updateDefense(s,dt){
@@ -1413,7 +1415,7 @@ function hitMissile(th,dmg,bySide){
   if(th.kind==='torp'&&th.side!=='me') score+=250;
 }
 // interceptors: enemy ships fire short-range ones (700 m/s, 9 s); the player's are long-range (to 4 km/s relative, about 90 s, out to ~150 km)
-const ICPT_AI={vmax:700,acc:700,life:9,turn:6,leadCap:4}, ICPT_MINE={vmax:4000,acc:300,life:90,turn:10,leadCap:60,latG:200}, ICPT_RANGE=150000, ICPT_N=12;
+const ICPT_AI={vmax:700,acc:700,life:9,turn:6,leadCap:4}, ICPT_MINE={thrustG:150,life:90}, ICPT_RANGE=150000, ICPT_N=12;
 function spawnInterceptor(s,p,dir,tgt){ const model=interceptorProto.clone(); model.userData={p1:model.children[1],p2:model.children[2],r:0.25,rcs:interceptorProto.userData.rcs}; const K=(s===me||s.remote)?ICPT_MINE:ICPT_AI;
   const m=Object.assign(mkThreat('icpt',p,dir.clone().multiplyScalar(60).add(s.vel),0.5,1),{side:s===me?'me':'en',owner:s,dir,speed:60,life:K.life,K,model,tgt,prevPos:p.clone()}); model.position.copy(p); scene.add(model); missiles.push(m);
   if(NET.lan&&s===me){ m.nid=netId(); netSend({t:'spI',id:m.nid,p:va(p),d:va(dir,r3),tg:tgt&&tgt.nid}); } return m; }
@@ -1447,31 +1449,49 @@ function icptAim(m,tgt,K){
     T=Math.min(K.leadCap,rp.length()/Math.max(150,s0)); }
   return new V3().copy(D(T)).add(m.pos).addScaledVector(ov,0); }
 const _ia=new V3(), _ib=new V3(), _ic=new V3(), _id=new V3(), _zero=new V3();
+// your interceptors: thrusters push up to 150 g in ANY direction (they strafe: the push need not be along the nose, which stays on the
+// target). Each frame they work out where their torpedo will be when they can reach it (flying the torpedo's own homing guidance
+// forward toward the ship it is chasing), then use exactly the constant acceleration that puts them on that point at that time.
+const _ip1=new V3(), _ip2=new V3(), _ip3=new V3();
+function flyInterceptor(m,tgt,K,dt){
+  const A=K.thrustG*9.81, acc=_ip3.set(0,0,0);
+  if(tgt){ let P=_ip1.copy(tgt.pos), tgo=1;
+    for(let it=0;it<3;it++){ const rel=_ip2.subVectors(P,m.pos), dist=rel.length(), cl=-rel.dot(tv.subVectors(tgt.vel,m.vel))/Math.max(dist,1);
+      tgo=clamp((-cl+Math.sqrt(Math.max(0,cl*cl+2*A*0.7*dist)))/(A*0.7),0.03,60);
+      // the last second: extrapolate the torpedo's measured acceleration (short-term it beats any model); further out, fly its guidance
+      P=tgo<1?_ip1.copy(tgt.pos).addScaledVector(tgt.vel,tgo).addScaledVector(tgt.acc,0.5*tgo*tgo):(tgt.kind==='torp'&&tgt.tgt&&tgt.tgt.group&&!tgt.tgt.dead)?predictTorp(tgt,{t:simT,p:tgt.pos,v:tgt.vel},tgo,tgt.tgt):_ip1.copy(tgt.pos).addScaledVector(tgt.vel,tgo); }
+    acc.copy(P).sub(m.pos).addScaledVector(m.vel,-tgo).multiplyScalar(2/(tgo*tgo)); if(acc.length()>A) acc.setLength(A);
+    const nd=_ip2.subVectors(tgt.pos,m.pos).normalize(), ang=m.dir.angleTo(nd); if(ang>1e-4) m.dir.lerp(nd,Math.min(1,12*dt/ang)).normalize(); }
+  m.pos.addScaledVector(m.vel,dt).addScaledVector(acc,0.5*dt*dt); m.vel.addScaledVector(acc,dt); m.speed=tv.subVectors(m.vel,m.owner.vel).length(); m.thrust=acc.length()/9.81; // exact for constant thrust over the frame
+}
 function updateInterceptor(m,dt){
   const K=m.K||ICPT_AI;
   if(!m.tgt||!m.tgt.alive){ let bd=1e18; m.tgt=null; for(const th of missiles) if(th.alive&&th.kind==='torp'&&th.side!==m.side){ const d=th.pos.distanceTo(m.pos); if(d<bd){ bd=d; m.tgt=th; } } }
   const tgt=m.tgt;
+  if(K.thrustG){ flyInterceptor(m,tgt,K,dt); }
+  else {
   if(tgt){ const aim=icptAim(m,tgt,K); const des=aim.sub(m.pos).normalize(); const ang=m.dir.angleTo(des), rate=K.latG?Math.min(K.turn,K.latG*9.81/Math.max(60,m.speed)):K.turn; if(ang>1e-4) m.dir.lerp(des,Math.min(1,rate*dt/ang)).normalize(); }
   m.speed=Math.min(K.vmax,m.speed+K.acc*dt); m.vel.copy(m.dir).multiplyScalar(m.speed).add(m.owner.vel); m.pos.addScaledVector(m.vel,dt);
+  }
   m.model.quaternion.setFromUnitVectors(AX_NZ,m.dir); const u=m.model.userData; u.p1.scale.set(0.25,0.25,4); u.p2.scale.set(0.4,0.4,7);
-  if(camDist(m.pos)<5000&&m.speed<K.vmax){ tv.copy(m.dir).negate(); fx.spawn(m.pos.x+tv.x*2,m.pos.y+tv.y*2,m.pos.z+tv.z*2,tv.x*30,tv.y*30,tv.z*30,0.4,0.8,1.6,[1,0.5,0.4,0.9],[0.5,0.1,0.05,0],1); }
+  if(camDist(m.pos)<5000&&(K.thrustG||m.speed<K.vmax)){ tv.copy(m.dir).negate(); fx.spawn(m.pos.x+tv.x*2,m.pos.y+tv.y*2,m.pos.z+tv.z*2,tv.x*30,tv.y*30,tv.z*30,0.4,0.8,1.6,[1,0.5,0.4,0.9],[0.5,0.1,0.05,0],1); }
   // fuzing: contact, or a proximity fuze that fires as it passes its target inside 30 m; splash hits every torpedo within 45 m
   // fuze on the true closest approach during this step (at several km/s the two pass each other between frames), bursting at that point
   let det=false; if(tgt){ const r0=new V3().subVectors(m.prevPos,tgt.prevPos), dv=new V3().subVectors(m.pos,m.prevPos).sub(tv.subVectors(tgt.pos,tgt.prevPos)), dd=dv.lengthSq(), f=dd>1e-9?clamp(-r0.dot(dv)/dd,0,1):1;
-    if(r0.addScaledVector(dv,f).length()<30){ det=true; m.pos.lerpVectors(m.prevPos,m.pos,f); } }
+    const cpa=r0.addScaledVector(dv,f).length(); m.cpa=Math.min(m.cpa??1e12,cpa); if(cpa<(K.thrustG?50:30)){ det=true; /* your interceptors carry a bigger warhead: 50 m fuze */ m.pos.lerpVectors(m.prevPos,m.pos,f); } }
   if(det){ m.alive=false; scene.remove(m.model); boom(m.pos,1.3);
     for(let i=0;i<50;i++){ tv.set(rnd(-1,1),rnd(-1,1),rnd(-1,1)).normalize().multiplyScalar(rnd(60,160)); fx.spawn(m.pos.x,m.pos.y,m.pos.z,tv.x,tv.y,tv.z,rnd(0.15,0.35),rnd(0.3,0.7),0.05,[1,0.85,0.55,1],[1,0.4,0.1,0],0.7); }
-    if(!m.vis) for(const th of missiles){ if(!th.alive||th.side===m.side||th.kind!=='torp') continue; const r=sweptMin(m.pos,m.pos,th.prevPos,th.pos); if(r<45) hitMissile(th,r<15?3:1,m.side); } }
+    if(!m.vis) for(const th of missiles){ if(!th.alive||th.side===m.side||th.kind!=='torp') continue; const big=!!K.thrustG, r=sweptMin(m.pos,m.pos,th.prevPos,th.pos); if(r<(big?70:45)) hitMissile(th,r<(big?55:15)?3:1,m.side); } }
 }
 const JINK={g:45,T:1.6,r:25000,stop:0.3}, _jk1=new V3(), _jk2=new V3();
 // salvo spread: each torpedo flies at its own aim point off to one side of the target, a fixed angle off the line of sight (so a
 // salvo fans out into a wide cone instead of a single file), and the offset fades away over the last few km so every one still
 // homes onto the hull from its own direction. The side comes from the torpedo's id in a duel, so both machines fly the same paths.
 const SPREAD={k:0.25,max:12000,in:6,out:18}, _sp1=new V3(), _sp2=new V3();
-function spreadOff(m,tp,tvel){ if(m.spA===undefined){ m.spA=(m.nid?jinkRand(m.nid,'sa'):Math.random())*TAU; m.spF=0.45+0.55*(m.nid?jinkRand(m.nid,'sf'):Math.random()); }
-  const rel=_sp1.subVectors(tp,m.pos), d=rel.length(); rel.divideScalar(Math.max(d,1));
+function spreadOff(m,tp,tvel,pos=m.pos,vel=m.vel){ if(m.spA===undefined){ m.spA=(m.nid?jinkRand(m.nid,'sa'):Math.random())*TAU; m.spF=0.45+0.55*(m.nid?jinkRand(m.nid,'sf'):Math.random()); }
+  const rel=_sp1.subVectors(tp,pos), d=rel.length(); rel.divideScalar(Math.max(d,1));
   // fade by time to go (in seconds), not range, so fast torpedoes have time to swing back onto the hull
-  const cl=Math.max(80,_sp2.subVectors(m.vel,tvel).dot(rel)), tgo=d/cl; if(tgo<SPREAD.in) return;
+  const cl=Math.max(80,_sp2.subVectors(vel,tvel).dot(rel)), tgo=d/cl; if(tgo<SPREAD.in) return;
   const off=Math.min(SPREAD.max,SPREAD.k*m.spF*d)*Math.min(1,(tgo-SPREAD.in)/(SPREAD.out-SPREAD.in)), u=_sp2.crossVectors(rel,Math.abs(rel.y)<0.9?UP:XA).normalize();
   tp.addScaledVector(u,Math.cos(m.spA)*off); u.crossVectors(rel,u); tp.addScaledVector(u,Math.sin(m.spA)*off); }
 function jinkRand(id,k){ let h=2166136261; const str=id+':'+k; for(let i=0;i<str.length;i++){ h^=str.charCodeAt(i); h=Math.imul(h,16777619); } h^=h>>>13; h=Math.imul(h,0x5bd1e995); h^=h>>>15; return (h>>>0)/4294967296; }
